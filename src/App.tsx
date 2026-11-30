@@ -7,7 +7,7 @@ import { Send, Phone, PhoneCall, Link as LinkIcon, Copy, Mic, Check, CheckCheck,
 import { v4 as uuidv4 } from 'uuid';
 import { motion } from 'framer-motion';
 import { GifPickerModal } from './components/GifPickerModal';
-import { TwingleSponsorAd } from './components/TwingleSponsorAd';
+import { TwingleChatAdCard } from './components/TwingleChatAdCard';
 import { processImageAttachment } from './utils/image-uploader';
 import './index.css';
 
@@ -51,7 +51,7 @@ export const isPublicChatMessage = (m: any): boolean => {
   if (['public-invite', 'accept', 'decline', 'typing_start', 'typing_stop', 'read', 'delivered', 'match_searching', 'random_match_handshake'].includes(m.type)) {
     return false;
   }
-  if (!['text', 'voice', 'gif', 'image', 'ad'].includes(m.type)) {
+  if (!['text', 'voice', 'gif', 'image', 'ad', 'twingle-ad'].includes(m.type)) {
     return false;
   }
   if (m.type === 'text' && (!m.text || !m.text.trim())) return false;
@@ -63,11 +63,12 @@ export const isPublicChatMessage = (m: any): boolean => {
 };
 
 const safeSaveMessages = (key: string, items: any[]) => {
+  const persistable = items.filter((m) => m?.type !== 'twingle-ad');
   try {
-    localStorage.setItem(key, JSON.stringify(items));
+    localStorage.setItem(key, JSON.stringify(persistable));
   } catch {
     try {
-      localStorage.setItem(key, JSON.stringify(items.slice(-40)));
+      localStorage.setItem(key, JSON.stringify(persistable.slice(-40)));
     } catch {
       // Ignore storage failures in restricted or full storage environments
     }
@@ -477,7 +478,9 @@ export default function App() {
       try {
         const parsed = JSON.parse(stored);
         const now = Date.now();
-        return parsed.filter((m: any) => isPublicChatMessage(m) && now - m.timestamp < 86400000);
+        return parsed.filter(
+          (m: any) => m?.type !== 'twingle-ad' && isPublicChatMessage(m) && now - m.timestamp < 86400000
+        );
       } catch (e) {
         return [];
       }
@@ -506,9 +509,9 @@ export default function App() {
   const [adSponsor, setAdSponsor] = useState('Sponsor');
   const [adType, setAdType] = useState<'custom' | 'google'>('custom');
 
-  // Timed Twingle sponsored ad (shown after 16 seconds on the site)
-  const [isTwingleAdReady, setIsTwingleAdReady] = useState<boolean>(false);
-  const [isTwingleAdDismissed, setIsTwingleAdDismissed] = useState<boolean>(false);
+  // Timed in-chat Twingle sponsored ad refs (injected 16 seconds after entering the site)
+  const hasTwingleAdFiredRef = useRef<boolean>(false);
+  const hasInjectedTwinglePrivateRef = useRef<boolean>(false);
 
   // Incoming personal chat requests queue & management
   const [incomingRequests, setIncomingRequests] = useState<IncomingChatRequest[]>([]);
@@ -2307,12 +2310,58 @@ Thank you!`
   }, [viewMode, status]);
 
   useEffect(() => {
+    const createTwingleAdMessage = () => ({
+      id: `twingle-sponsor-${Date.now()}`,
+      senderId: 'system-ad-twingle',
+      senderName: 'Twingle.online',
+      type: 'twingle-ad',
+      text: 'THE BEST MALLU DATING APP',
+      timestamp: Date.now()
+    });
+
     const twingleTimer = window.setTimeout(() => {
-      setIsTwingleAdReady(true);
+      hasTwingleAdFiredRef.current = true;
+      const adMsg = createTwingleAdMessage();
+
+      setPublicMessages((prev) => {
+        if (prev.some((m) => m.type === 'twingle-ad')) return prev;
+        return [...prev, adMsg];
+      });
+
+      if (statusRef.current === 'connected') {
+        hasInjectedTwinglePrivateRef.current = true;
+        setMessages((prev) => {
+          if (prev.some((m) => m.type === 'twingle-ad')) return prev;
+          return [...prev, adMsg];
+        });
+      }
     }, 16 * 1000);
 
     return () => window.clearTimeout(twingleTimer);
   }, []);
+
+  useEffect(() => {
+    if (
+      hasTwingleAdFiredRef.current &&
+      !hasInjectedTwinglePrivateRef.current &&
+      viewMode === 'private' &&
+      status === 'connected'
+    ) {
+      hasInjectedTwinglePrivateRef.current = true;
+      const adMsg = {
+        id: `twingle-sponsor-${Date.now()}`,
+        senderId: 'system-ad-twingle',
+        senderName: 'Twingle.online',
+        type: 'twingle-ad',
+        text: 'THE BEST MALLU DATING APP',
+        timestamp: Date.now()
+      };
+      setMessages((prev) => {
+        if (prev.some((m) => m.type === 'twingle-ad')) return prev;
+        return [...prev, adMsg];
+      });
+    }
+  }, [viewMode, status]);
 
   useEffect(() => {
     const handleHash = () => {
@@ -3086,21 +3135,6 @@ Thank you!`
     remoteCameraStatus ||
     remoteStream.getVideoTracks().some(t => t.enabled && t.readyState === 'live')
   );
-
-  const isBlockingOverlayOpen =
-    showLoginModal ||
-    showPaywall ||
-    showRequestsModal ||
-    showGifPicker ||
-    Boolean(enlargedGifUrl) ||
-    showAdminLogin ||
-    showAdminPanel ||
-    Boolean(incomingCallRequest) ||
-    inCall ||
-    Boolean(activeCallingUser);
-
-  const showTwingleSponsorAd =
-    isTwingleAdReady && !isTwingleAdDismissed && !isBlockingOverlayOpen;
 
   // ======== RENDERS ======== 
   return (
@@ -4513,22 +4547,23 @@ Thank you!`
                 }
 
                 const isMine = msg.senderId === myId;
+                const isTwingleAd = msg.type === 'twingle-ad';
                 return (
                   <motion.div
                     key={msg.id}
                     id={`msg-${msg.id}`}
-                    className={`message-wrapper ${isMine ? 'msg-sent' : 'msg-received'}`}
-                    onDoubleClick={() => viewMode === 'private' && !isMine && handleReaction(msg.id)}
-                    style={{ cursor: (!isMine && viewMode === 'private') ? 'pointer' : 'default' }}
-                    drag="x"
+                    className={`message-wrapper ${isMine ? 'msg-sent' : 'msg-received'} ${isTwingleAd ? 'twingle-ad-wrapper' : ''}`}
+                    onDoubleClick={() => viewMode === 'private' && !isMine && !isTwingleAd && handleReaction(msg.id)}
+                    style={{ cursor: (!isMine && viewMode === 'private' && !isTwingleAd) ? 'pointer' : 'default' }}
+                    drag={isTwingleAd ? false : 'x'}
                     dragConstraints={{ left: 0, right: 0 }}
                     onDragEnd={(_, info) => {
-                      if (info.offset.x > 50) {
+                      if (!isTwingleAd && info.offset.x > 50) {
                         setReplyingTo(msg);
                       }
                     }}
                   >
-                    <div className="message-bubble">
+                    <div className={`message-bubble ${isTwingleAd ? 'twingle-ad-bubble' : ''}`}>
                       {msg.replyToId && (
                         <div className="reply-context" onClick={() => scrollToMessage(msg.replyToId!)} style={{ cursor: 'pointer' }}>
                           <Reply size={12} style={{ marginRight: '4px', display: 'inline' }} />
@@ -4604,6 +4639,10 @@ Thank you!`
                         </div>
                       )}
 
+                      {msg.type === 'twingle-ad' && (
+                        <TwingleChatAdCard />
+                      )}
+
                       {msg.reaction && (
                         <div style={{ position: 'absolute', bottom: '-10px', right: isMine ? 'auto' : '-10px', left: isMine ? '-10px' : 'auto', background: 'var(--panel-bg)', borderRadius: '50%', padding: '2px', fontSize: '12px', border: '1px solid var(--panel-border)' }}>
                           {msg.reaction}
@@ -4612,7 +4651,12 @@ Thank you!`
                     </div>
                     <div className="message-time">
                       {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      {!isMine && msg.type !== 'ad' && (
+                      {isTwingleAd && (
+                        <span style={{ marginLeft: '4px', opacity: 0.85 }}>
+                          • <strong style={{ color: 'var(--primary)' }}>Twingle.online</strong> (Sponsored)
+                        </span>
+                      )}
+                      {!isMine && msg.type !== 'ad' && !isTwingleAd && (
                         <span
                           style={{
                             marginLeft: '4px',
@@ -4867,11 +4911,6 @@ Thank you!`
         isOpen={showGifPicker}
         onClose={() => setShowGifPicker(false)}
         onSelectGif={(url, title) => handleSendGif(url, title)}
-      />
-
-      <TwingleSponsorAd
-        isVisible={showTwingleSponsorAd}
-        onDismiss={() => setIsTwingleAdDismissed(true)}
       />
 
       {enlargedGifUrl && (
