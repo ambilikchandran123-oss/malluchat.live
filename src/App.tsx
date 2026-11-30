@@ -7,6 +7,7 @@ import { Send, Phone, PhoneCall, Link as LinkIcon, Copy, Mic, Check, CheckCheck,
 import { v4 as uuidv4 } from 'uuid';
 import { motion } from 'framer-motion';
 import { GifPickerModal } from './components/GifPickerModal';
+import { TwingleSponsorAd } from './components/TwingleSponsorAd';
 import { processImageAttachment } from './utils/image-uploader';
 import './index.css';
 
@@ -61,6 +62,18 @@ export const isPublicChatMessage = (m: any): boolean => {
   return true;
 };
 
+const safeSaveMessages = (key: string, items: any[]) => {
+  try {
+    localStorage.setItem(key, JSON.stringify(items));
+  } catch {
+    try {
+      localStorage.setItem(key, JSON.stringify(items.slice(-40)));
+    } catch {
+      // Ignore storage failures in restricted or full storage environments
+    }
+  }
+};
+
 const clearOldMessages = () => {
   const now = Date.now();
   const limit = 86400000; // 24 hours in milliseconds
@@ -71,7 +84,7 @@ const clearOldMessages = () => {
     try {
       const parsed = JSON.parse(publicStored);
       const filtered = parsed.filter((m: any) => isPublicChatMessage(m) && now - m.timestamp < limit);
-      localStorage.setItem('malluchat_public_messages', JSON.stringify(filtered));
+      safeSaveMessages('malluchat_public_messages', filtered);
     } catch (e) {
       localStorage.removeItem('malluchat_public_messages');
     }
@@ -95,7 +108,7 @@ const clearOldMessages = () => {
         if (filtered.length === 0) {
           localStorage.removeItem(key);
         } else {
-          localStorage.setItem(key, JSON.stringify(filtered));
+          safeSaveMessages(key, filtered);
         }
       } catch (e) {
         localStorage.removeItem(key);
@@ -493,6 +506,10 @@ export default function App() {
   const [adSponsor, setAdSponsor] = useState('Sponsor');
   const [adType, setAdType] = useState<'custom' | 'google'>('custom');
 
+  // Timed Twingle sponsored ad (shown after 16 seconds on the site)
+  const [isTwingleAdReady, setIsTwingleAdReady] = useState<boolean>(false);
+  const [isTwingleAdDismissed, setIsTwingleAdDismissed] = useState<boolean>(false);
+
   // Incoming personal chat requests queue & management
   const [incomingRequests, setIncomingRequests] = useState<IncomingChatRequest[]>([]);
   const incomingRequestsRef = useRef(incomingRequests);
@@ -527,25 +544,56 @@ export default function App() {
   const isCancelingVoiceRef = useRef<boolean>(false);
   const handleEndCallRef = useRef<(stopTracks?: boolean) => void>(() => {});
   const handleCancelCallRef = useRef<() => void>(() => {});
+  const p2pReconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const p2pReconnectAttemptsRef = useRef<number>(0);
+  const lastTypingSentAtRef = useRef<number>(0);
+
+  const clearP2PReconnect = () => {
+    if (p2pReconnectTimerRef.current) {
+      clearTimeout(p2pReconnectTimerRef.current);
+      p2pReconnectTimerRef.current = null;
+    }
+    p2pReconnectAttemptsRef.current = 0;
+  };
+
+  const loadPrivateHistory = (peerId: string) => {
+    if (!peerId) return;
+    const stored = localStorage.getItem(`malluchat_private_messages_${peerId}`);
+    if (!stored) return;
+    try {
+      const parsed = JSON.parse(stored);
+      const now = Date.now();
+      const filtered = parsed.filter((m: any) => now - m.timestamp < 86400000);
+      setMessages(prev => {
+        const map = new Map();
+        filtered.forEach((m: any) => map.set(m.id, m));
+        prev.forEach((m: any) => map.set(m.id, m));
+        return Array.from(map.values()).sort((a: any, b: any) => a.timestamp - b.timestamp);
+      });
+      safeSaveMessages(`malluchat_private_messages_${peerId}`, filtered);
+    } catch {
+      // Keep in-memory messages if storage fails to parse
+    }
+  };
 
   const sendPrivateMessage = (msgPayload: any) => {
     const targetPeerId = msgPayload.recipientId || activePrivatePeerIdRef.current || peerEngine.connection?.peer;
     if (!targetPeerId) return false;
 
+    const senderId = myIdRef.current || peerEngine.id;
     const fullMsg = {
       ...msgPayload,
-      senderId: myIdRef.current,
+      senderId,
       senderName: usernameRef.current || 'User',
       isPrivate: true,
       recipientId: targetPeerId,
       timestamp: msgPayload.timestamp || Date.now()
     };
 
-    const p2pSent = peerEngine.sendMessage(fullMsg);
+    const p2pSent = peerEngine.sendMessage(fullMsg, targetPeerId);
     if (!p2pSent) {
       fetch(POST_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(fullMsg)
       }).catch(err => console.error("Private message relay failed:", err));
     }
@@ -553,11 +601,12 @@ export default function App() {
   };
 
   const addIncomingChatRequest = (req: { senderId: string, senderName: string, conn?: any }) => {
-    if (!req.senderId || req.senderId === myIdRef.current) return;
+    const localPeerId = myIdRef.current || peerEngine.id;
+    if (!req.senderId || req.senderId === localPeerId) return;
 
     // If currently in an active private chat with someone else, automatically decline with busy
-    if (viewModeRef.current === 'private' && statusRef.current === 'connected' && activePrivatePeerIdRef.current && activePrivatePeerIdRef.current !== req.senderId) {
-      if (req.conn) {
+    if (statusRef.current === 'connected' && activePrivatePeerIdRef.current && activePrivatePeerIdRef.current !== req.senderId) {
+      if (req.conn && req.conn !== peerEngine.connection) {
         try { req.conn.close(); } catch (_) {}
       }
       peerEngine.sendDeclineRequest(req.senderId, { type: 'decline', senderName: usernameRef.current, reason: 'busy' });
@@ -596,57 +645,8 @@ export default function App() {
     });
   };
 
-  const handleAcceptRequest = (req: IncomingChatRequest) => {
-    const senderPeerId = req.senderId;
-    const senderName = req.senderName || 'User';
-
-    setRemoteUsername(senderName);
-    setActivePrivatePeerId(senderPeerId);
-    setViewMode('private');
-    setStatus('connected');
-
-    // Close and decline any other pending requests in queue
-    incomingRequestsRef.current.forEach(otherReq => {
-      if (otherReq.senderId !== senderPeerId) {
-        if (otherReq.conn) {
-          try { otherReq.conn.close(); } catch (_) {}
-        }
-        peerEngine.sendDeclineRequest(otherReq.senderId, { type: 'decline', senderName: usernameRef.current });
-        sendPrivateMessage({
-          id: uuidv4(),
-          type: 'decline',
-          recipientId: otherReq.senderId,
-          senderName: usernameRef.current,
-          senderId: myIdRef.current
-        });
-      }
-    });
-
-    // Establish peer connection
-    if (req.conn) {
-      peerEngine.setupConnection(req.conn);
-    } else if (senderPeerId && (!peerEngine.connection || !peerEngine.connection.open || peerEngine.connection.peer !== senderPeerId)) {
-      peerEngine.connectToPeer(senderPeerId, { senderName: usernameRef.current, type: 'accept' });
-    }
-
-    // Send accept signal back to initiator
-    setTimeout(() => {
-      sendPrivateMessage({
-        id: uuidv4(),
-        senderId: myIdRef.current,
-        senderName: usernameRef.current || 'User',
-        recipientId: senderPeerId,
-        type: 'accept',
-        timestamp: Date.now()
-      });
-    }, 100);
-
-    setIncomingRequests([]);
-    setShowRequestsModal(false);
-  };
-
-  const handleDeclineRequest = (req: IncomingChatRequest) => {
-    if (req.conn) {
+  const declineIncomingRequest = (req: IncomingChatRequest) => {
+    if (req.conn && req.conn !== peerEngine.connection) {
       try { req.conn.close(); } catch (_) {}
     }
     peerEngine.sendDeclineRequest(req.senderId, { type: 'decline', senderName: usernameRef.current });
@@ -655,27 +655,84 @@ export default function App() {
       type: 'decline',
       recipientId: req.senderId,
       senderName: usernameRef.current,
-      senderId: myIdRef.current
+      senderId: myIdRef.current || peerEngine.id
+    });
+  };
+
+  const handleAcceptRequest = (req: IncomingChatRequest) => {
+    const senderPeerId = req.senderId;
+    const senderName = req.senderName || 'User';
+    const isSwitchingPeer = Boolean(activePrivatePeerIdRef.current && activePrivatePeerIdRef.current !== senderPeerId);
+
+    clearP2PReconnect();
+    if (privateConnectionTimeoutRef.current) {
+      clearTimeout(privateConnectionTimeoutRef.current);
+      privateConnectionTimeoutRef.current = null;
+    }
+
+    if (isSwitchingPeer) {
+      setMessages([]);
+    }
+
+    // Sync refs immediately before peerEngine.setupConnection runs callbacks
+    activePrivatePeerIdRef.current = senderPeerId;
+    statusRef.current = 'connected';
+    viewModeRef.current = 'private';
+
+    setRemoteUsername(senderName);
+    setActivePrivatePeerId(senderPeerId);
+    setViewMode('private');
+    setStatus('connected');
+    loadPrivateHistory(senderPeerId);
+
+    // Close and decline any other pending requests in queue
+    incomingRequestsRef.current.forEach(otherReq => {
+      if (otherReq.senderId !== senderPeerId) {
+        declineIncomingRequest(otherReq);
+      }
     });
 
+    const acceptPayload = {
+      id: uuidv4(),
+      senderId: myIdRef.current || peerEngine.id,
+      senderName: usernameRef.current || 'User',
+      recipientId: senderPeerId,
+      type: 'accept',
+      timestamp: Date.now()
+    };
+
+    // Establish peer connection and ensure accept signal delivers both on open and via relay fallback
+    if (req.conn) {
+      const incomingConn = req.conn;
+      if (!incomingConn.open) {
+        incomingConn.once('open', () => {
+          peerEngine.sendMessage(acceptPayload as any, senderPeerId);
+        });
+      }
+      peerEngine.setupConnection(incomingConn);
+    } else if (senderPeerId && !peerEngine.isPeerConnected(senderPeerId)) {
+      peerEngine.connectToPeer(senderPeerId, {
+        senderName: usernameRef.current,
+        peerId: myIdRef.current || peerEngine.id,
+        type: 'accept'
+      });
+    }
+
+    setTimeout(() => {
+      sendPrivateMessage(acceptPayload);
+    }, 100);
+
+    setIncomingRequests([]);
+    setShowRequestsModal(false);
+  };
+
+  const handleDeclineRequest = (req: IncomingChatRequest) => {
+    declineIncomingRequest(req);
     setIncomingRequests(prev => prev.filter(r => r.senderId !== req.senderId));
   };
 
   const handleDeclineAllRequests = () => {
-    incomingRequestsRef.current.forEach(req => {
-      if (req.conn) {
-        try { req.conn.close(); } catch (_) {}
-      }
-      peerEngine.sendDeclineRequest(req.senderId, { type: 'decline', senderName: usernameRef.current });
-      sendPrivateMessage({
-        id: uuidv4(),
-        type: 'decline',
-        recipientId: req.senderId,
-        senderName: usernameRef.current,
-        senderId: myIdRef.current
-      });
-    });
-
+    incomingRequestsRef.current.forEach(declineIncomingRequest);
     setIncomingRequests([]);
     setShowRequestsModal(false);
   };
@@ -687,7 +744,7 @@ export default function App() {
       setIncomingRequests(prev => {
         const valid = prev.filter(r => {
           const isFresh = now - r.timestamp < 50000;
-          if (!isFresh && r.conn) {
+          if (!isFresh && r.conn && r.conn !== peerEngine.connection) {
             try { r.conn.close(); } catch (_) {}
           }
           return isFresh;
@@ -699,13 +756,13 @@ export default function App() {
   }, []);
 
   const processPrivatePayload = (msg: any) => {
-    if (msg.senderId && msg.senderId !== myIdRef.current) {
-      if (!activePrivatePeerIdRef.current && msg.type !== 'call_decline' && msg.type !== 'decline' && msg.type !== 'call_end') {
-        setActivePrivatePeerId(msg.senderId);
-      }
-    }
+    if (!msg) return;
+    const currentActivePeer = activePrivatePeerIdRef.current;
 
     if (msg.type === 'public-invite') {
+      if (currentActivePeer && msg.senderId === currentActivePeer && statusRef.current === 'connected') {
+        return;
+      }
       addIncomingChatRequest({
         senderId: msg.senderId,
         senderName: msg.senderName,
@@ -713,25 +770,54 @@ export default function App() {
       });
       return;
     }
+
+    // Ignore session signals from unrelated peers while connected or connecting to someone specific
+    if (currentActivePeer && msg.senderId && msg.senderId !== currentActivePeer) {
+      return;
+    }
+
+    if (msg.senderId && msg.senderId !== (myIdRef.current || peerEngine.id)) {
+      if (!currentActivePeer && statusRef.current === 'disconnected' && !['call_decline', 'decline', 'call_end', 'chat_leave'].includes(msg.type)) {
+        activePrivatePeerIdRef.current = msg.senderId;
+        setActivePrivatePeerId(msg.senderId);
+      }
+    }
+
+    if (msg.type === 'user_info') {
+      if (msg.senderName && (!remoteUsername || remoteUsername === 'User' || remoteUsername === currentActivePeer)) {
+        setRemoteUsername(msg.senderName);
+      }
+      return;
+    }
+
     if (msg.type === 'accept') {
       if (privateConnectionTimeoutRef.current) {
         clearTimeout(privateConnectionTimeoutRef.current);
         privateConnectionTimeoutRef.current = null;
       }
+      const peerId = msg.senderId || currentActivePeer;
+      if (peerId) {
+        activePrivatePeerIdRef.current = peerId;
+        setActivePrivatePeerId(peerId);
+        loadPrivateHistory(peerId);
+      }
+      statusRef.current = 'connected';
       setRemoteUsername(msg.senderName || 'User');
       setStatus('connected');
-      if (msg.senderId) {
-        setActivePrivatePeerId(msg.senderId);
-      }
       return;
     }
     if (msg.type === 'decline') {
-      if (statusRef.current === 'connecting' && (!msg.senderId || !activePrivatePeerIdRef.current || msg.senderId === activePrivatePeerIdRef.current)) {
+      if (statusRef.current === 'connecting' && currentActivePeer && (!msg.senderId || msg.senderId === currentActivePeer)) {
         if (privateConnectionTimeoutRef.current) {
           clearTimeout(privateConnectionTimeoutRef.current);
           privateConnectionTimeoutRef.current = null;
         }
+        clearP2PReconnect();
+        peerEngine.disconnectChat();
         alert(`${msg.senderName || 'The user'} declined your chat request.`);
+        viewModeRef.current = 'public';
+        statusRef.current = 'disconnected';
+        activePrivatePeerIdRef.current = '';
         setViewMode('public');
         setStatus('disconnected');
         setActivePrivatePeerId('');
@@ -739,7 +825,16 @@ export default function App() {
       return;
     }
     if (msg.type === 'chat_leave') {
-      if (viewModeRef.current === 'private' && (!msg.senderId || !activePrivatePeerIdRef.current || msg.senderId === activePrivatePeerIdRef.current)) {
+      if (currentActivePeer && msg.senderId === currentActivePeer && statusRef.current !== 'disconnected') {
+        clearP2PReconnect();
+        if (privateConnectionTimeoutRef.current) {
+          clearTimeout(privateConnectionTimeoutRef.current);
+          privateConnectionTimeoutRef.current = null;
+        }
+        peerEngine.disconnectChat();
+        statusRef.current = 'disconnected';
+        activePrivatePeerIdRef.current = '';
+        viewModeRef.current = 'public';
         setStatus('disconnected');
         alert(`${msg.senderName || 'The other user'} has left the private chat.`);
         setViewMode('public');
@@ -871,7 +966,7 @@ export default function App() {
         const updated = prev.map(m => m.id === msg.targetId && m.status !== 'read' ? { ...m, status: 'delivered' } : m);
         const peerId = activePrivatePeerIdRef.current;
         if (peerId) {
-          localStorage.setItem(`malluchat_private_messages_${peerId}`, JSON.stringify(updated));
+          safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
         }
         return updated;
       });
@@ -882,7 +977,7 @@ export default function App() {
         const updated = prev.map(m => m.id === msg.targetId ? { ...m, status: 'read' } : m);
         const peerId = activePrivatePeerIdRef.current;
         if (peerId) {
-          localStorage.setItem(`malluchat_private_messages_${peerId}`, JSON.stringify(updated));
+          safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
         }
         return updated;
       });
@@ -893,7 +988,7 @@ export default function App() {
         const updated = prev.map(m => m.id === msg.targetId ? { ...m, reaction: msg.reaction } : m);
         const peerId = activePrivatePeerIdRef.current;
         if (peerId) {
-          localStorage.setItem(`malluchat_private_messages_${peerId}`, JSON.stringify(updated));
+          safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
         }
         return updated;
       });
@@ -907,7 +1002,7 @@ export default function App() {
         const updated = [...prev, msg];
         const peerId = msg.senderId || activePrivatePeerIdRef.current;
         if (peerId) {
-          localStorage.setItem(`malluchat_private_messages_${peerId}`, JSON.stringify(updated));
+          safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
         }
         return updated;
       });
@@ -1196,8 +1291,9 @@ export default function App() {
       }
     }
     
-    // Only completely disconnect private chat state if not in Private view mode
-    if (viewModeRef.current !== 'private') {
+    // Only completely disconnect private chat state if not in Private view mode and no active private partner
+    if (viewModeRef.current !== 'private' && !activePrivatePeerIdRef.current) {
+      statusRef.current = 'disconnected';
       setStatus('disconnected');
       setMessages([]);
     }
@@ -1208,6 +1304,7 @@ export default function App() {
   const handleLeavePrivateChat = () => {
     ringtone.stop();
     setIncomingCallRequest(null);
+    clearP2PReconnect();
     if (privateConnectionTimeoutRef.current) {
       clearTimeout(privateConnectionTimeoutRef.current);
       privateConnectionTimeoutRef.current = null;
@@ -1221,7 +1318,7 @@ export default function App() {
         senderName: usernameRef.current || 'User'
       });
     }
-    peerEngine.disconnectChat();
+    peerEngine.disconnectChat(150);
     setInCall(false);
     setActiveCallingUser(null);
     setIsCameraOff(true);
@@ -1232,6 +1329,9 @@ export default function App() {
       preAcquiredStreamRef.current.getTracks().forEach(t => t.stop());
       preAcquiredStreamRef.current = null;
     }
+    statusRef.current = 'disconnected';
+    activePrivatePeerIdRef.current = '';
+    viewModeRef.current = 'public';
     setStatus('disconnected');
     setActivePrivatePeerId('');
     setMessages([]);
@@ -1638,11 +1738,12 @@ Thank you!`
   }, []);
 
   useEffect(() => {
-    const handleUnload = () => {
-      peerEngine.destroy();
+    const handlePageHide = (event: PageTransitionEvent) => {
+      if (!event.persisted) {
+        peerEngine.destroy();
+      }
     };
-    window.addEventListener('beforeunload', handleUnload);
-    window.addEventListener('unload', handleUnload);
+    window.addEventListener('pagehide', handlePageHide);
 
     // Fetch cached messages from our hosted backend to load history
     const fetchHistoryUrl = isDev
@@ -1678,7 +1779,7 @@ Thank you!`
               const newMsgs = chatOnlyMessages.filter(fm => !prev.some(pm => pm.id === fm.id));
               if (newMsgs.length === 0) return prev;
               const updated = [...prev, ...newMsgs].filter(isPublicChatMessage).sort((a, b) => a.timestamp - b.timestamp);
-              localStorage.setItem('malluchat_public_messages', JSON.stringify(updated));
+              safeSaveMessages('malluchat_public_messages', updated);
               return updated;
             });
           }
@@ -1691,14 +1792,22 @@ Thank you!`
     // Setup Global Public Chat via custom WebSocket with auto-reconnect
     let ws: WebSocket | null = null;
     let isUnmounted = false;
-    let reconnectTimeout: any = null;
+    let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const connectWebSocket = () => {
       if (isUnmounted) return;
+      if (reconnectTimeout) {
+        clearTimeout(reconnectTimeout);
+        reconnectTimeout = null;
+      }
+      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
 
-      ws = new WebSocket(WS_URL);
+      const currentWs = new WebSocket(WS_URL);
+      ws = currentWs;
 
-      ws.onmessage = (event) => {
+      currentWs.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
           if (data.event === 'user_count') {
@@ -1710,9 +1819,20 @@ Thank you!`
               const payload = JSON.parse(data.message);
 
               if (payload && payload.isPrivate) {
-                const isForMe = (payload.recipientId && (payload.recipientId === myIdRef.current || payload.recipientId === usernameRef.current)) ||
-                                (payload.senderId && payload.senderId !== myIdRef.current && viewModeRef.current === 'private');
-                if (isForMe) {
+                const currentMyId = myIdRef.current || peerEngine.id;
+                const isTargetedToMe = Boolean(
+                  payload.recipientId &&
+                  currentMyId &&
+                  payload.recipientId === currentMyId
+                );
+                const isFromActivePeerWithoutRecipient = Boolean(
+                  !payload.recipientId &&
+                  payload.senderId &&
+                  activePrivatePeerIdRef.current &&
+                  payload.senderId === activePrivatePeerIdRef.current &&
+                  viewModeRef.current === 'private'
+                );
+                if ((isTargetedToMe || isFromActivePeerWithoutRecipient) && payload.senderId !== currentMyId) {
                   processPrivatePayload(payload);
                 }
                 return;
@@ -1722,7 +1842,7 @@ Thank you!`
                 setPublicMessages(prev => {
                   if (prev.find(m => m.id === payload.id)) return prev;
                   const updated = [...prev, payload].filter(isPublicChatMessage);
-                  localStorage.setItem('malluchat_public_messages', JSON.stringify(updated));
+                  safeSaveMessages('malluchat_public_messages', updated);
                   return updated;
                 });
               }
@@ -1731,42 +1851,126 @@ Thank you!`
         } catch (err) { }
       };
 
-      ws.onclose = () => {
+      currentWs.onclose = () => {
+        if (ws !== currentWs) return;
+        ws = null;
         if (!isUnmounted) {
           console.log("WebSocket disconnected. Reconnecting in 3 seconds...");
           reconnectTimeout = setTimeout(connectWebSocket, 3000);
         }
       };
 
-      ws.onerror = (err) => {
+      currentWs.onerror = (err) => {
+        if (ws !== currentWs) return;
         console.error("WebSocket error:", err);
-        ws?.close();
+        currentWs.close();
       };
     };
 
     connectWebSocket();
 
+    const scheduleP2PReconnect = (immediate = false) => {
+      if (isUnmounted) return;
+      if (statusRef.current !== 'connected' || !activePrivatePeerIdRef.current) return;
+      if (peerEngine.isPeerConnected(activePrivatePeerIdRef.current)) {
+        clearP2PReconnect();
+        return;
+      }
+      if (p2pReconnectTimerRef.current) {
+        if (!immediate) return;
+        clearTimeout(p2pReconnectTimerRef.current);
+        p2pReconnectTimerRef.current = null;
+      }
+
+      const attempt = p2pReconnectAttemptsRef.current;
+      const localPeerId = myIdRef.current || peerEngine.id;
+      const isPreferredInitiator = localPeerId > activePrivatePeerIdRef.current;
+      const baseDelay = immediate ? 250 : (isPreferredInitiator ? 900 : 2400);
+      const delay = attempt === 0 ? baseDelay : Math.min(3000 * Math.pow(2, attempt - 1), 20000);
+      p2pReconnectAttemptsRef.current = Math.min(attempt + 1, 5);
+
+      p2pReconnectTimerRef.current = setTimeout(() => {
+        p2pReconnectTimerRef.current = null;
+        if (isUnmounted) return;
+        const targetPeerId = activePrivatePeerIdRef.current;
+        if (statusRef.current === 'connected' && targetPeerId && !peerEngine.isPeerConnected(targetPeerId)) {
+          try {
+            peerEngine.ensureSignalingConnected();
+            peerEngine.connectToPeer(targetPeerId, {
+              senderName: usernameRef.current || 'User',
+              peerId: myIdRef.current || peerEngine.id,
+              type: 'reconnect'
+            });
+          } catch (e) {
+            console.warn("Background P2P reconnect error:", e);
+          }
+          scheduleP2PReconnect(false);
+        }
+      }, delay);
+    };
+
+    const handleResumeConnection = () => {
+      if (isUnmounted) return;
+      connectWebSocket();
+      peerEngine.ensureSignalingConnected();
+      if (statusRef.current === 'connected' && activePrivatePeerIdRef.current && !peerEngine.isPeerConnected(activePrivatePeerIdRef.current)) {
+        scheduleP2PReconnect(true);
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        handleResumeConnection();
+      }
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        handleResumeConnection();
+      }
+    };
+
+    window.addEventListener('online', handleResumeConnection);
+    window.addEventListener('pageshow', handlePageShow);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
     // Setup PeerJS for Private Chat only if not initialized
-    if (!peerEngine.peer) {
+    if (!peerEngine.peer || peerEngine.peer.destroyed) {
       peerEngine.initialize(
-        (id) => setMyId(id),
-        (err) => {
+        (id) => {
+          myIdRef.current = id;
+          setMyId(id);
+        },
+        (err: any) => {
           console.error("PeerJS Error:", err);
           if (err?.type === 'peer-unavailable') {
             console.warn("PeerJS peer-unavailable; falling back to server relay channel");
           }
+        },
+        (assignedId) => {
+          myIdRef.current = assignedId;
+          setMyId(assignedId);
         }
       );
+    } else if (peerEngine.id) {
+      myIdRef.current = peerEngine.id;
+      setMyId(peerEngine.id);
     }
 
     peerEngine.onConnected = () => {
+      clearP2PReconnect();
       if (privateConnectionTimeoutRef.current) {
         clearTimeout(privateConnectionTimeoutRef.current);
         privateConnectionTimeoutRef.current = null;
       }
-      
-      // If we are the recipient of an incoming chat request, do not mark as connected until we explicitly accept!
-      if (incomingRequestsRef.current.length > 0 && statusRef.current !== 'connected') {
+
+      const remotePeerId = peerEngine.connection?.peer;
+      const isPendingIncomingFromThisPeer = remotePeerId
+        ? incomingRequestsRef.current.some(r => r.senderId === remotePeerId)
+        : false;
+
+      // If we are the recipient of an incoming chat request from this peer, do not mark connected until accepted
+      if (isPendingIncomingFromThisPeer && statusRef.current !== 'connected') {
         console.log("Connection opened but waiting for user to click Accept");
         return;
       }
@@ -1777,8 +1981,8 @@ Thank you!`
         return;
       }
 
+      statusRef.current = 'connected';
       setStatus('connected');
-      const remotePeerId = peerEngine.connection?.peer;
 
       if (isMatchInitiatorRef.current && remotePeerId) {
         randomMatchActiveRef.current = remotePeerId;
@@ -1787,7 +1991,7 @@ Thank you!`
         setTimeout(() => {
           peerEngine.sendMessage({
             id: uuidv4(),
-            senderId: myId,
+            senderId: myIdRef.current || peerEngine.id,
             senderName: usernameRef.current || 'Anonymous',
             type: 'random_match_handshake' as any,
             timestamp: Date.now()
@@ -1827,75 +2031,75 @@ Thank you!`
       }
 
       if (remotePeerId) {
-        const stored = localStorage.getItem(`malluchat_private_messages_${remotePeerId}`);
-        if (stored) {
-          try {
-            const parsed = JSON.parse(stored);
-            const now = Date.now();
-            const filtered = parsed.filter((m: any) => now - m.timestamp < 86400000);
-            setMessages(prev => {
-              const map = new Map();
-              filtered.forEach((m: any) => map.set(m.id, m));
-              prev.forEach((m: any) => map.set(m.id, m));
-              return Array.from(map.values()).sort((a: any, b: any) => a.timestamp - b.timestamp);
-            });
-            localStorage.setItem(`malluchat_private_messages_${remotePeerId}`, JSON.stringify(filtered));
-          } catch (e) {
-            // Keep in-memory messages if storage fails to parse
-          }
-        }
+        activePrivatePeerIdRef.current = remotePeerId;
+        setActivePrivatePeerId(remotePeerId);
+        loadPrivateHistory(remotePeerId);
       }
       setTimeout(() => {
         peerEngine.sendMessage({
           id: uuidv4(),
-          senderId: peerEngine.id,
+          senderId: myIdRef.current || peerEngine.id,
           senderName: usernameRef.current || 'User',
           type: 'user_info',
           timestamp: Date.now()
-        } as any);
+        } as any, remotePeerId);
       }, 500);
     };
 
     peerEngine.onDisconnected = () => {
       console.warn("PeerEngine P2P DataConnection closed. Seamlessly continuing via backend relay...");
-      // Attempt background P2P reconnection without disrupting the active private chat
-      if (viewModeRef.current === 'private' && activePrivatePeerIdRef.current) {
-        setTimeout(() => {
-          if (viewModeRef.current === 'private' && activePrivatePeerIdRef.current && (!peerEngine.connection || !peerEngine.connection.open)) {
-            try {
-              peerEngine.connectToPeer(activePrivatePeerIdRef.current);
-            } catch (e) {
-              console.warn("Background P2P reconnect error:", e);
-            }
-          }
-        }, 1500);
+      if (statusRef.current === 'connected' && activePrivatePeerIdRef.current) {
+        scheduleP2PReconnect(false);
       }
     };
 
     peerEngine.onConnectionRequest = (conn, metadata) => {
-      // Automatically reject incoming generic connections if already chatting with someone else
-      if (peerEngine.connection && peerEngine.connection.open && peerEngine.connection.peer !== conn.peer) {
-        conn.close();
+      const senderId = (typeof metadata?.peerId === 'string' && metadata.peerId) ? metadata.peerId : conn.peer;
+      const senderName = (typeof metadata?.senderName === 'string' && metadata.senderName) ? metadata.senderName : 'Anonymous';
+
+      if (metadata?.type === 'decline') {
+        if (statusRef.current === 'connecting' && activePrivatePeerIdRef.current === senderId) {
+          if (privateConnectionTimeoutRef.current) {
+            clearTimeout(privateConnectionTimeoutRef.current);
+            privateConnectionTimeoutRef.current = null;
+          }
+          clearP2PReconnect();
+          peerEngine.disconnectChat();
+          alert(`${senderName} declined your chat request.`);
+          viewModeRef.current = 'public';
+          statusRef.current = 'disconnected';
+          activePrivatePeerIdRef.current = '';
+          setViewMode('public');
+          setStatus('disconnected');
+          setActivePrivatePeerId('');
+        }
+        try { conn.close(); } catch (_) {}
         return;
       }
 
-      if (metadata?.type === 'decline') {
-        if (privateConnectionTimeoutRef.current) {
-          clearTimeout(privateConnectionTimeoutRef.current);
-          privateConnectionTimeoutRef.current = null;
-        }
-        alert(`${metadata.senderName} declined your chat request.`);
-        setViewMode('public');
-        setStatus('disconnected');
+      // Seamlessly accept P2P reconnection from the active private chat partner without raising a new request popup
+      if (statusRef.current === 'connected' && activePrivatePeerIdRef.current && senderId === activePrivatePeerIdRef.current) {
+        clearP2PReconnect();
+        setIncomingRequests(prev => prev.filter(r => r.senderId !== senderId));
+        peerEngine.setupConnection(conn);
         return;
       }
-      
-      const senderId = metadata?.peerId || conn.peer;
-      const senderName = metadata?.senderName || 'Anonymous';
-      
-      // Auto remove if caller closes before response
+
+      // Automatically reject incoming connections if already chatting with someone else
+      if (
+        (statusRef.current === 'connected' && activePrivatePeerIdRef.current && activePrivatePeerIdRef.current !== senderId) ||
+        (peerEngine.connection && peerEngine.connection.open && peerEngine.connection.peer !== conn.peer)
+      ) {
+        try { conn.close(); } catch (_) {}
+        peerEngine.sendDeclineRequest(senderId, { type: 'decline', senderName: usernameRef.current, reason: 'busy' });
+        return;
+      }
+
+      // Auto remove pending request if caller closes before acceptance (ignore if already promoted to active connection)
       conn.on('close', () => {
-        setIncomingRequests(prev => prev.filter(r => r.senderId !== senderId));
+        if (peerEngine.connection !== conn) {
+          setIncomingRequests(prev => prev.filter(r => r.senderId !== senderId));
+        }
       });
 
       addIncomingChatRequest({
@@ -1976,9 +2180,12 @@ Thank you!`
 
     return () => {
       isUnmounted = true;
+      clearP2PReconnect();
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
-      window.removeEventListener('beforeunload', handleUnload);
-      window.removeEventListener('unload', handleUnload);
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('online', handleResumeConnection);
+      window.removeEventListener('pageshow', handlePageShow);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       peerEngine.destroy();
       if (ws) ws.close();
     };
@@ -1997,7 +2204,7 @@ Thank you!`
       setPublicMessages(prev => {
         const filtered = prev.filter(m => now - m.timestamp < limit);
         if (filtered.length !== prev.length) {
-          localStorage.setItem('malluchat_public_messages', JSON.stringify(filtered));
+          safeSaveMessages('malluchat_public_messages', filtered);
         }
         return filtered;
       });
@@ -2005,16 +2212,16 @@ Thank you!`
       // Filter privateMessages state
       setMessages(prev => {
         const filtered = prev.filter(m => now - m.timestamp < limit);
-        const remotePeerId = peerEngine.connection?.peer;
+        const remotePeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
         if (remotePeerId && filtered.length !== prev.length) {
-          localStorage.setItem(`malluchat_private_messages_${remotePeerId}`, JSON.stringify(filtered));
+          safeSaveMessages(`malluchat_private_messages_${remotePeerId}`, filtered);
         }
         return filtered;
       });
     }, 10000);
 
     return () => clearInterval(interval);
-  }, [peerEngine.connection]);
+  }, []);
 
   useEffect(() => {
     let interval: any;
@@ -2100,6 +2307,14 @@ Thank you!`
   }, [viewMode, status]);
 
   useEffect(() => {
+    const twingleTimer = window.setTimeout(() => {
+      setIsTwingleAdReady(true);
+    }, 16 * 1000);
+
+    return () => window.clearTimeout(twingleTimer);
+  }, []);
+
+  useEffect(() => {
     const handleHash = () => {
       if (window.location.hash === '#admin') {
         if (!isAdminAuth) {
@@ -2151,10 +2366,32 @@ Thank you!`
 
   const handleStartTyping = () => {
     if (viewMode !== 'private' || status !== 'connected') return;
-    sendPrivateMessage({ id: uuidv4(), type: 'typing_start' });
+    const targetPeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
+    if (!targetPeerId || !peerEngine.isPeerConnected(targetPeerId)) return;
+
+    const now = Date.now();
+    if (now - lastTypingSentAtRef.current > 1500) {
+      lastTypingSentAtRef.current = now;
+      peerEngine.sendMessage({
+        id: uuidv4(),
+        senderId: myIdRef.current || peerEngine.id,
+        senderName: usernameRef.current || 'User',
+        type: 'typing_start',
+        timestamp: now
+      }, targetPeerId);
+    }
+
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = setTimeout(() => {
-      sendPrivateMessage({ id: uuidv4(), type: 'typing_stop' });
+      if (peerEngine.isPeerConnected(targetPeerId)) {
+        peerEngine.sendMessage({
+          id: uuidv4(),
+          senderId: myIdRef.current || peerEngine.id,
+          senderName: usernameRef.current || 'User',
+          type: 'typing_stop',
+          timestamp: Date.now()
+        }, targetPeerId);
+      }
     }, 2500);
   };
 
@@ -2169,21 +2406,23 @@ Thank you!`
       let mimeType = 'audio/webm';
       let extension = 'webm';
 
-      if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-        mimeType = 'audio/webm;codecs=opus';
-        extension = 'webm';
-      } else if (MediaRecorder.isTypeSupported('audio/webm')) {
-        mimeType = 'audio/webm';
-        extension = 'webm';
-      } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
-        mimeType = 'audio/mp4';
-        extension = 'mp4';
-      } else if (MediaRecorder.isTypeSupported('audio/aac')) {
-        mimeType = 'audio/aac';
-        extension = 'aac';
-      } else if (MediaRecorder.isTypeSupported('audio/wav')) {
-        mimeType = 'audio/wav';
-        extension = 'wav';
+      if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
+        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          mimeType = 'audio/webm;codecs=opus';
+          extension = 'webm';
+        } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+          mimeType = 'audio/webm';
+          extension = 'webm';
+        } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+          mimeType = 'audio/mp4';
+          extension = 'mp4';
+        } else if (MediaRecorder.isTypeSupported('audio/aac')) {
+          mimeType = 'audio/aac';
+          extension = 'aac';
+        } else if (MediaRecorder.isTypeSupported('audio/wav')) {
+          mimeType = 'audio/wav';
+          extension = 'wav';
+        }
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -2230,13 +2469,12 @@ Thank you!`
               const publicMsg = { ...msg, voiceBlob: directUrl };
               setPublicMessages(prev => {
                 const updated = [...prev, publicMsg];
-                localStorage.setItem('malluchat_public_messages', JSON.stringify(updated));
+                safeSaveMessages('malluchat_public_messages', updated);
                 return updated;
               });
 
               fetch(POST_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(publicMsg)
               }).catch(() => { });
               sentSound.play().catch(() => { });
@@ -2284,27 +2522,26 @@ Thank you!`
                   });
               });
           } else {
-            const remotePeerId = peerEngine.connection?.peer || remoteUsername;
+            const remotePeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
+            if (!remotePeerId) return;
             const privateVoiceMsg = {
               ...msg,
+              senderId: myIdRef.current || peerEngine.id,
               isPrivate: true,
               recipientId: remotePeerId
             };
 
-            const p2pSent = peerEngine.sendMessage(privateVoiceMsg);
+            const p2pSent = peerEngine.sendMessage(privateVoiceMsg, remotePeerId);
             if (!p2pSent) {
               fetch(POST_URL, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(privateVoiceMsg)
               }).catch(() => {});
             }
 
             setMessages(prev => {
               const updated = [...prev, privateVoiceMsg];
-              if (remotePeerId) {
-                localStorage.setItem(`malluchat_private_messages_${remotePeerId}`, JSON.stringify(updated));
-              }
+              safeSaveMessages(`malluchat_private_messages_${remotePeerId}`, updated);
               return updated;
             });
             sentSound.play().catch(() => { });
@@ -2448,43 +2685,69 @@ Thank you!`
     );
   };
 
-  const goPrivate = (isHost: boolean) => {
-    if (!username) return alert("Please enter a username first");
-    setViewMode('private');
-    if (!isHost) {
-      if (!roomId) return alert("Enter Room ID to join");
-      peerEngine.connectToPeer(roomId.toUpperCase(), { senderName: username, type: 'room-join' });
-      setStatus('connecting');
+  const startPrivateInvite = (targetId: string, targetName: string, inviteType: 'public-invite' | 'room-join') => {
+    const localPeerId = myIdRef.current || peerEngine.id;
+    clearP2PReconnect();
+    if (activePrivatePeerIdRef.current && activePrivatePeerIdRef.current !== targetId) {
+      setMessages([]);
     }
-  };
 
-  const requestPrivateChat = (remoteId: string, remoteName: string) => {
-    if (!username) return alert("Please enter a username first");
-    if (!remoteId) return alert("This user has an invalid connection ID.");
-    if (remoteId === myId) return alert("You cannot private chat with yourself!");
+    activePrivatePeerIdRef.current = targetId;
+    viewModeRef.current = 'private';
+    statusRef.current = 'connecting';
 
-    setActivePrivatePeerId(remoteId);
-    peerEngine.connectToPeer(remoteId, { senderName: username, type: 'public-invite' });
+    setActivePrivatePeerId(targetId);
+    setRemoteUsername(targetName);
+    setViewMode('private');
+    setStatus('connecting');
+
+    peerEngine.connectToPeer(targetId, {
+      senderName: usernameRef.current || username,
+      peerId: localPeerId,
+      type: inviteType
+    });
 
     sendPrivateMessage({
       id: uuidv4(),
       type: 'public-invite',
-      recipientId: remoteId
+      recipientId: targetId
     });
-
-    setRemoteUsername(remoteName);
-    setViewMode('private');
-    setStatus('connecting');
 
     if (privateConnectionTimeoutRef.current) clearTimeout(privateConnectionTimeoutRef.current);
     privateConnectionTimeoutRef.current = setTimeout(() => {
       if (statusRef.current === 'connecting') {
+        clearP2PReconnect();
+        peerEngine.disconnectChat();
         alert("The user did not respond to your chat request.");
+        statusRef.current = 'disconnected';
+        viewModeRef.current = 'public';
+        activePrivatePeerIdRef.current = '';
         setStatus('disconnected');
         setViewMode('public');
         setActivePrivatePeerId('');
       }
     }, 25000);
+  };
+
+  const goPrivate = (isHost: boolean) => {
+    if (!username) return alert("Please enter a username first");
+    if (!isHost) {
+      const targetId = roomId.trim().toUpperCase();
+      if (!targetId) return alert("Enter Room ID to join");
+      if (targetId === (myIdRef.current || peerEngine.id)) return alert("You cannot private chat with yourself!");
+      startPrivateInvite(targetId, targetId, 'room-join');
+      return;
+    }
+    viewModeRef.current = 'private';
+    setViewMode('private');
+  };
+
+  const requestPrivateChat = (remoteId: string, remoteName: string) => {
+    if (!username) return alert("Please enter a username first");
+    if (!remoteId) return alert("This user has an invalid connection ID.");
+    if (remoteId === (myIdRef.current || peerEngine.id)) return alert("You cannot private chat with yourself!");
+
+    startPrivateInvite(remoteId, remoteName, 'public-invite');
   };
 
   const handleSend = () => {
@@ -2501,6 +2764,7 @@ Thank you!`
       return;
     }
 
+    const senderId = myIdRef.current || peerEngine.id;
     const msg = {
       id: uuidv4(),
       type: 'text',
@@ -2514,16 +2778,19 @@ Thank you!`
     sendPrivateMessage(msg);
 
     setMessages(prev => {
-      const updated = [...prev, { ...msg, senderId: myId, senderName: username }];
+      const updated = [...prev, { ...msg, senderId, senderName: username }];
       const peerId = activePrivatePeerIdRef.current;
       if (peerId) {
-        localStorage.setItem(`malluchat_private_messages_${peerId}`, JSON.stringify(updated));
+        safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
       }
       return updated;
     });
     setInputText('');
     setReplyingTo(null);
-    sendPrivateMessage({ id: uuidv4(), type: 'typing_stop' });
+    const targetPeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
+    if (targetPeerId && peerEngine.isPeerConnected(targetPeerId)) {
+      peerEngine.sendMessage({ id: uuidv4(), senderId, senderName: username, type: 'typing_stop', timestamp: Date.now() }, targetPeerId);
+    }
     sentSound.play().catch(() => { });
     scrollToBottom(true);
   };
@@ -2546,7 +2813,7 @@ Thank you!`
 
     setPublicMessages(prev => {
       const updated = [...prev, msg];
-      localStorage.setItem('malluchat_public_messages', JSON.stringify(updated));
+      safeSaveMessages('malluchat_public_messages', updated);
       return updated;
     });
     fetch(POST_URL, {
@@ -2566,6 +2833,7 @@ Thank you!`
     }
     if (!rateLimiter.current.checkLimit()) return alert("Slow down.");
 
+    const senderId = myIdRef.current || peerEngine.id;
     const msg = {
       id: uuidv4(),
       type: 'gif',
@@ -2578,28 +2846,30 @@ Thank you!`
     };
 
     if (viewMode === 'public') {
-      const publicMsg = { ...msg, senderId: myId, senderName: username };
+      const publicMsg = { ...msg, senderId, senderName: username };
       setPublicMessages(prev => {
         const updated = [...prev, publicMsg];
-        localStorage.setItem('malluchat_public_messages', JSON.stringify(updated));
+        safeSaveMessages('malluchat_public_messages', updated);
         return updated;
       });
       fetch(POST_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(publicMsg)
       }).catch(() => { });
     } else {
       sendPrivateMessage(msg);
       setMessages(prev => {
-        const updated = [...prev, { ...msg, senderId: myId, senderName: username }];
+        const updated = [...prev, { ...msg, senderId, senderName: username }];
         const peerId = activePrivatePeerIdRef.current;
         if (peerId) {
-          localStorage.setItem(`malluchat_private_messages_${peerId}`, JSON.stringify(updated));
+          safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
         }
         return updated;
       });
-      sendPrivateMessage({ id: uuidv4(), type: 'typing_stop' });
+      const targetPeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
+      if (targetPeerId && peerEngine.isPeerConnected(targetPeerId)) {
+        peerEngine.sendMessage({ id: uuidv4(), senderId, senderName: username, type: 'typing_stop', timestamp: Date.now() }, targetPeerId);
+      }
       sentSound.play().catch(() => { });
     }
 
@@ -2614,6 +2884,7 @@ Thank you!`
     }
     if (!rateLimiter.current.checkLimit()) return alert("Slow down.");
 
+    const senderId = myIdRef.current || peerEngine.id;
     const msg = {
       id: uuidv4(),
       type: 'image',
@@ -2627,28 +2898,30 @@ Thank you!`
     };
 
     if (viewMode === 'public') {
-      const publicMsg = { ...msg, senderId: myId, senderName: username };
+      const publicMsg = { ...msg, senderId, senderName: username };
       setPublicMessages(prev => {
         const updated = [...prev, publicMsg];
-        localStorage.setItem('malluchat_public_messages', JSON.stringify(updated));
+        safeSaveMessages('malluchat_public_messages', updated);
         return updated;
       });
       fetch(POST_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(publicMsg)
       }).catch(() => { });
     } else {
       sendPrivateMessage(msg);
       setMessages(prev => {
-        const updated = [...prev, { ...msg, senderId: myId, senderName: username }];
+        const updated = [...prev, { ...msg, senderId, senderName: username }];
         const peerId = activePrivatePeerIdRef.current;
         if (peerId) {
-          localStorage.setItem(`malluchat_private_messages_${peerId}`, JSON.stringify(updated));
+          safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
         }
         return updated;
       });
-      sendPrivateMessage({ id: uuidv4(), type: 'typing_stop' });
+      const targetPeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
+      if (targetPeerId && peerEngine.isPeerConnected(targetPeerId)) {
+        peerEngine.sendMessage({ id: uuidv4(), senderId, senderName: username, type: 'typing_stop', timestamp: Date.now() }, targetPeerId);
+      }
       sentSound.play().catch(() => { });
     }
 
@@ -2720,14 +2993,14 @@ Thank you!`
   };
 
   const handleReaction = (msgId: string) => {
-    const reactionMsg = { id: uuidv4(), senderId: myId, senderName: username, type: 'reaction', targetId: msgId, reaction: '❤️', timestamp: Date.now() } as any;
-    peerEngine.sendMessage(reactionMsg);
+    const senderId = myIdRef.current || peerEngine.id;
+    const targetPeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
+    if (!targetPeerId) return;
+    const reactionMsg = { id: uuidv4(), senderId, senderName: username, type: 'reaction', targetId: msgId, reaction: '❤️', timestamp: Date.now() } as any;
+    sendPrivateMessage(reactionMsg);
     setMessages(prev => {
       const updated = prev.map(m => m.id === msgId ? { ...m, reaction: '❤️' } : m);
-      const remotePeerId = peerEngine.connection?.peer;
-      if (remotePeerId) {
-        localStorage.setItem(`malluchat_private_messages_${remotePeerId}`, JSON.stringify(updated));
-      }
+      safeSaveMessages(`malluchat_private_messages_${targetPeerId}`, updated);
       return updated;
     });
   };
@@ -2813,6 +3086,21 @@ Thank you!`
     remoteCameraStatus ||
     remoteStream.getVideoTracks().some(t => t.enabled && t.readyState === 'live')
   );
+
+  const isBlockingOverlayOpen =
+    showLoginModal ||
+    showPaywall ||
+    showRequestsModal ||
+    showGifPicker ||
+    Boolean(enlargedGifUrl) ||
+    showAdminLogin ||
+    showAdminPanel ||
+    Boolean(incomingCallRequest) ||
+    inCall ||
+    Boolean(activeCallingUser);
+
+  const showTwingleSponsorAd =
+    isTwingleAdReady && !isTwingleAdDismissed && !isBlockingOverlayOpen;
 
   // ======== RENDERS ======== 
   return (
@@ -4154,7 +4442,11 @@ Thank you!`
                         clearTimeout(privateConnectionTimeoutRef.current);
                         privateConnectionTimeoutRef.current = null;
                       }
+                      clearP2PReconnect();
                       peerEngine.disconnectChat();
+                      statusRef.current = 'disconnected';
+                      activePrivatePeerIdRef.current = '';
+                      viewModeRef.current = 'public';
                       setStatus('disconnected');
                       setActivePrivatePeerId('');
                       setViewMode('public');
@@ -4181,12 +4473,19 @@ Thank you!`
                         placeholder="Code (e.g. A48FXY)"
                         value={roomId}
                         onChange={e => setRoomId(e.target.value.toUpperCase())}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') {
+                            if (!username) { setShowLoginModal(true); return; }
+                            if (!roomId.trim()) { alert("Enter code"); return; }
+                            goPrivate(false);
+                          }
+                        }}
                         style={{ padding: '0.6rem', flex: 1 }}
                         maxLength={6}
                       />
                       <button className="btn btn-primary" style={{ padding: '0.6rem 1rem', width: 'auto', margin: 0 }} onClick={() => {
                         if (!username) { setShowLoginModal(true); return; }
-                        if (!roomId) { alert("Enter code"); return; }
+                        if (!roomId.trim()) { alert("Enter code"); return; }
                         goPrivate(false);
                       }}>
                         Join
@@ -4535,7 +4834,7 @@ Thank you!`
           <h2 style={{ fontSize: '1.1rem' }}>Room Info</h2>
         </div>
         <div style={{ padding: '1.5rem', color: 'var(--text-muted)' }}>
-          <p>You are currently in <strong>{viewMode === 'public' ? 'World Chat' : 'Private Space'}</strong>.</p>
+          <p>You are currently in <strong>{viewMode === 'public' ? 'World Chat' : viewMode === 'random' ? 'Nearby Users' : 'Private Space'}</strong>.</p>
 
           <div style={{ marginTop: '1.5rem', fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
             <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.2rem' }}>Popular SEO Topics</div>
@@ -4568,6 +4867,11 @@ Thank you!`
         isOpen={showGifPicker}
         onClose={() => setShowGifPicker(false)}
         onSelectGif={(url, title) => handleSendGif(url, title)}
+      />
+
+      <TwingleSponsorAd
+        isVisible={showTwingleSponsorAd}
+        onDismiss={() => setIsTwingleAdDismissed(true)}
       />
 
       {enlargedGifUrl && (

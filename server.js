@@ -35,15 +35,17 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  const requestUrl = (req.url || '/').split('?')[0];
+
   // GET /api/messages -> Retrieve message history
-  if (req.method === 'GET' && req.url === '/api/messages') {
+  if (req.method === 'GET' && requestUrl === '/api/messages') {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(messageHistory));
     return;
   }
 
   // POST /api/messages -> Post a new message, save to cache, and broadcast
-  if (req.method === 'POST' && req.url === '/api/messages') {
+  if (req.method === 'POST' && requestUrl === '/api/messages') {
     let body = '';
     let bodyLimitExceeded = false;
 
@@ -98,18 +100,23 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Fallback: Serve static files from the build ('dist') directory
-  let filePath = path.join(__dirname, 'dist', req.url === '/' ? 'index.html' : req.url);
-  
+  // Fallback: Serve static files from the build ('dist') directory safely
+  const distRoot = path.resolve(__dirname, 'dist');
+  const safeSubPath = path.normalize(requestUrl === '/' ? '/index.html' : requestUrl).replace(/^(\.\.[/\\])+/, '');
+  let filePath = path.resolve(distRoot, '.' + (safeSubPath.startsWith('/') ? safeSubPath : '/' + safeSubPath));
+  if (!filePath.startsWith(distRoot)) {
+    filePath = path.join(distRoot, 'index.html');
+  }
+
   // If file doesn't exist or doesn't have an extension, fall back to index.html for SPA routing
   const ext = path.extname(filePath);
   if (!ext) {
-    filePath = path.join(__dirname, 'dist', 'index.html');
+    filePath = path.join(distRoot, 'index.html');
   }
 
   fs.stat(filePath, (err, stats) => {
     if (err || !stats.isFile()) {
-      filePath = path.join(__dirname, 'dist', 'index.html');
+      filePath = path.join(distRoot, 'index.html');
     }
 
     const mimeTypes = {
@@ -148,6 +155,10 @@ const broadcastClientCount = () => {
 
 wss.on('connection', (ws) => {
   console.log('New WebSocket connection established');
+  ws.isAlive = true;
+  ws.on('pong', () => {
+    ws.isAlive = true;
+  });
   broadcastClientCount();
 
   ws.on('close', () => {
@@ -156,6 +167,20 @@ wss.on('connection', (ws) => {
   });
 
   ws.on('error', console.error);
+});
+
+const wsHeartbeat = setInterval(() => {
+  wss.clients.forEach((ws) => {
+    if (ws.isAlive === false) {
+      return ws.terminate();
+    }
+    ws.isAlive = false;
+    ws.ping();
+  });
+}, 30000);
+
+wss.on('close', () => {
+  clearInterval(wsHeartbeat);
 });
 
 server.listen(PORT, () => {

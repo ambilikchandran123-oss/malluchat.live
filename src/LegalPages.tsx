@@ -6,7 +6,7 @@ const useMeta = (title: string, description: string, canonicalPath: string) => {
         document.title = title;
 
         const updateMeta = (selector: string, content: string) => {
-            let tag = document.querySelector(selector);
+            const tag = document.querySelector(selector);
             if (tag) {
                 tag.setAttribute('content', content);
             }
@@ -19,7 +19,7 @@ const useMeta = (title: string, description: string, canonicalPath: string) => {
         updateMeta('meta[property="twitter:title"]', title);
         updateMeta('meta[property="twitter:description"]', description);
 
-        let canonical = document.querySelector('link[rel="canonical"]');
+        const canonical = document.querySelector('link[rel="canonical"]');
         if (canonical) {
             canonical.setAttribute('href', `https://malluchat.live${canonicalPath}`);
         }

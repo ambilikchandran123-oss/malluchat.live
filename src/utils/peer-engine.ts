@@ -1,303 +1,600 @@
 import Peer, { type DataConnection, type MediaConnection } from 'peerjs';
 
-export type MessageType = 'text' | 'voice' | 'typing_start' | 'typing_stop' | 'reaction' | 'read' | 'public_text' | 'ad' | 'gif' | 'image' | 'call_end' | 'camera_status' | 'decline' | 'accept' | 'call_invite' | 'call_cancel' | 'call_decline' | 'call_accept';
+export type MessageType =
+  | 'text'
+  | 'voice'
+  | 'typing_start'
+  | 'typing_stop'
+  | 'reaction'
+  | 'read'
+  | 'public_text'
+  | 'ad'
+  | 'gif'
+  | 'image'
+  | 'call_end'
+  | 'camera_status'
+  | 'decline'
+  | 'accept'
+  | 'call_invite'
+  | 'call_cancel'
+  | 'call_decline'
+  | 'call_accept'
+  | 'chat_leave'
+  | 'user_info';
 
 export type IncomingMessage = {
-    id: string;
-    senderId: string;
-    senderName: string;
-    type: MessageType;
-    text?: string;
-    voiceBlob?: string; // base64 encoded audio
-    adImageUrl?: string; // image for ads
-    gifUrl?: string; // animated gif URL
-    imageUrl?: string; // photo/image attachment URL
-    thumbUrl?: string; // permanent embedded thumbnail URL
-    reaction?: string;
-    targetId?: string; // for reactions/read receipts
-    replyToId?: string; // ID of the message being replied to
-    replyText?: string; // Text snippet of the replied message
-    timestamp: number;
-    status?: 'sent' | 'delivered' | 'read';
+  id: string;
+  senderId: string;
+  senderName: string;
+  type: MessageType;
+  text?: string;
+  voiceBlob?: string; // base64 encoded audio
+  adImageUrl?: string; // image for ads
+  gifUrl?: string; // animated gif URL
+  imageUrl?: string; // photo/image attachment URL
+  thumbUrl?: string; // permanent embedded thumbnail URL
+  reaction?: string;
+  targetId?: string; // for reactions/read receipts
+  replyToId?: string; // ID of the message being replied to
+  replyText?: string; // Text snippet of the replied message
+  timestamp: number;
+  status?: 'sent' | 'delivered' | 'read';
+  isPrivate?: boolean;
+  recipientId?: string;
 };
 
+const PEER_CONFIG = {
+  debug: 1,
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun3.l.google.com:19302' },
+      { urls: 'stun:stun4.l.google.com:19302' },
+      { urls: 'stun:global.stun.twilio.com:3478' },
+      { urls: 'stun:stun.services.mozilla.com' },
+      { urls: 'stun:openrelay.metered.ca:80' },
+      {
+        urls: 'turn:openrelay.metered.ca:80',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      },
+      {
+        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+        username: 'openrelayproject',
+        credential: 'openrelayproject'
+      }
+    ]
+  }
+};
+
+const STABLE_PEER_ID_KEY = 'malluchat_stable_peer_id';
+
+function readStoredPeerId(): string {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem(STABLE_PEER_ID_KEY) || '';
+    }
+  } catch {
+    // Ignore storage access failures in restricted contexts
+  }
+  return '';
+}
+
+function savePeerId(id: string): void {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(STABLE_PEER_ID_KEY, id);
+    }
+  } catch {
+    // Ignore storage access failures in restricted contexts
+  }
+}
+
+function generateFreshPeerId(): string {
+  return Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
 export class PeerEngine {
-    public peer: Peer | null = null;
-    public connection: DataConnection | null = null;
-    public callConnection: MediaConnection | null = null;
-    public localStream: MediaStream | null = null;
+  public peer: Peer | null = null;
+  public connection: DataConnection | null = null;
+  public callConnection: MediaConnection | null = null;
+  public localStream: MediaStream | null = null;
 
-    public onMessage?: (msg: IncomingMessage) => void;
-    public onConnected?: () => void;
-    public onDisconnected?: () => void;
-    public onCallReceived?: (call: MediaConnection) => void;
-    public onCallEnded?: () => void;
+  public onMessage?: (msg: IncomingMessage) => void;
+  public onConnected?: () => void;
+  public onDisconnected?: () => void;
+  public onCallReceived?: (call: MediaConnection) => void;
+  public onCallEnded?: () => void;
+  public onConnectionRequest?: (conn: DataConnection, metadata: Record<string, unknown> | undefined) => void;
 
-    public id: string = '';
+  public id: string = '';
+  public heartbeatInterval: ReturnType<typeof setInterval> | null = null;
 
-    public onConnectionRequest?: (conn: DataConnection, metadata: any) => void;
+  private connectionTimeout: ReturnType<typeof setTimeout> | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private iceDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private iceFailureTimer: ReturnType<typeof setTimeout> | null = null;
+  private iceCleanup: (() => void) | null = null;
+  private signalingReconnectAttempts = 0;
+  private savedOnReady: ((id: string) => void) | null = null;
+  private savedOnError: ((err: unknown) => void) | null = null;
+  private savedOnIdAssigned: ((id: string) => void) | undefined = undefined;
+  private isDestroyed = false;
 
-    initialize(onReady: (id: string) => void, onError: (err: any) => void) {
-        let id = '';
-        if (typeof window !== 'undefined' && window.localStorage) {
-            id = window.localStorage.getItem('malluchat_stable_peer_id') || '';
-        }
-        if (!id) {
-            id = Math.random().toString(36).substring(2, 8).toUpperCase();
-            if (typeof window !== 'undefined' && window.localStorage) {
-                window.localStorage.setItem('malluchat_stable_peer_id', id);
-            }
-        }
-        this.id = id;
-
-        this.peer = new Peer(id, {
-            debug: 1,
-            config: {
-                iceServers: [
-                    { urls: 'stun:stun.l.google.com:19302' },
-                    { urls: 'stun:stun1.l.google.com:19302' },
-                    { urls: 'stun:stun2.l.google.com:19302' },
-                    { urls: 'stun:stun3.l.google.com:19302' },
-                    { urls: 'stun:stun4.l.google.com:19302' },
-                    { urls: 'stun:global.stun.twilio.com:3478' },
-                    { urls: 'stun:stun.services.mozilla.com' },
-                    { urls: 'stun:openrelay.metered.ca:80' },
-                    {
-                        urls: 'turn:openrelay.metered.ca:80',
-                        username: 'openrelayproject',
-                        credential: 'openrelayproject'
-                    },
-                    {
-                        urls: 'turn:openrelay.metered.ca:443',
-                        username: 'openrelayproject',
-                        credential: 'openrelayproject'
-                    },
-                    {
-                        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-                        username: 'openrelayproject',
-                        credential: 'openrelayproject'
-                    }
-                ]
-            }
-        });
-
-        // Set a 3-second connection timeout to bypass slow unavailable-id detection on refreshes
-        const connectionTimeout = setTimeout(() => {
-            if (this.peer && !this.peer.open && !this.peer.destroyed) {
-                console.warn(`Peer ID connection timed out. Generating a fresh one...`);
-                const newId = Math.random().toString(36).substring(2, 8).toUpperCase();
-                if (typeof window !== 'undefined' && window.localStorage) {
-                    window.localStorage.setItem('malluchat_stable_peer_id', newId);
-                }
-                this.peer.destroy();
-                this.initialize(onReady, onError);
-            }
-        }, 3000);
-
-        this.peer.on('open', (connectedId) => {
-            clearTimeout(connectionTimeout);
-            this.id = connectedId;
-            onReady(connectedId);
-        });
-
-        this.peer.on('connection', (conn) => {
-            if (this.onConnectionRequest) {
-                const meta = conn.metadata || (conn as any).options?.metadata;
-                this.onConnectionRequest(conn, meta);
-            } else if (!this.connection) {
-                this.setupConnection(conn);
-            } else {
-                conn.close(); // already connected 1v1
-            }
-        });
-
-        this.peer.on('call', (call) => {
-            if (this.onCallReceived) {
-                this.onCallReceived(call);
-            }
-        });
-
-        this.peer.on('error', (err: any) => {
-            clearTimeout(connectionTimeout);
-            if (err && err.type === 'unavailable-id') {
-                console.warn(`Peer ID ${id} is already in use or taken. Generating a new one...`);
-                const newId = Math.random().toString(36).substring(2, 8).toUpperCase();
-                if (typeof window !== 'undefined' && window.localStorage) {
-                    window.localStorage.setItem('malluchat_stable_peer_id', newId);
-                }
-                this.peer?.destroy();
-                this.initialize(onReady, onError);
-                return;
-            }
-            onError(err);
-        });
-
-        this.peer.on('disconnected', () => {
-            console.log("PeerJS disconnected. Attempting to reconnect...");
-            setTimeout(() => {
-                try {
-                    if (this.peer && !this.peer.destroyed && this.peer.disconnected) {
-                        this.peer.reconnect();
-                    }
-                } catch (e) {
-                    console.error("Reconnection failed", e);
-                }
-            }, 1000);
-        });
+  private clearInitTimeout() {
+    if (this.connectionTimeout) {
+      clearTimeout(this.connectionTimeout);
+      this.connectionTimeout = null;
     }
+  }
 
-    connectToPeer(remoteId: string, metadata?: any) {
-        if (!this.peer) return;
-        const conn = this.peer.connect(remoteId, { metadata });
-        this.setupConnection(conn);
+  private clearSignalingReconnectTimer() {
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
     }
+  }
 
-    sendDeclineRequest(remoteId: string, metadata?: any) {
-        if (!this.peer || !remoteId) return;
+  private clearConnectionTimers() {
+    if (this.heartbeatInterval) {
+      clearInterval(this.heartbeatInterval);
+      this.heartbeatInterval = null;
+    }
+    if (this.iceDisconnectTimer) {
+      clearTimeout(this.iceDisconnectTimer);
+      this.iceDisconnectTimer = null;
+    }
+    if (this.iceFailureTimer) {
+      clearTimeout(this.iceFailureTimer);
+      this.iceFailureTimer = null;
+    }
+    if (this.iceCleanup) {
+      this.iceCleanup();
+      this.iceCleanup = null;
+    }
+  }
+
+  private scheduleSignalingReconnect() {
+    if (this.isDestroyed || this.reconnectTimer) return;
+    if (!this.peer || this.peer.destroyed || !this.peer.disconnected) return;
+
+    const delay = Math.min(1000 * Math.pow(2, this.signalingReconnectAttempts), 15000);
+    this.signalingReconnectAttempts = Math.min(this.signalingReconnectAttempts + 1, 5);
+
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      if (this.isDestroyed || !this.peer || this.peer.destroyed) return;
+      if (this.peer.disconnected) {
         try {
-            const conn = this.peer.connect(remoteId, { metadata });
-            conn.on('open', () => {
-                setTimeout(() => {
-                    try { conn.close(); } catch (_) {}
-                }, 1000);
-            });
-            conn.on('error', () => {});
-        } catch (e) {
-            console.warn("sendDeclineRequest error:", e);
+          this.peer.reconnect();
+        } catch (err) {
+          console.warn('PeerJS signaling reconnect error:', err);
+          this.scheduleSignalingReconnect();
         }
+      }
+    }, delay);
+  }
+
+  initialize(
+    onReady: (id: string) => void,
+    onError: (err: unknown) => void,
+    onIdAssigned?: (id: string) => void
+  ) {
+    this.isDestroyed = false;
+    this.savedOnReady = onReady;
+    this.savedOnError = onError;
+    this.savedOnIdAssigned = onIdAssigned;
+
+    this.clearInitTimeout();
+    this.clearSignalingReconnectTimer();
+
+    let id = readStoredPeerId();
+    if (!id) {
+      id = generateFreshPeerId();
+      savePeerId(id);
+    }
+    this.id = id;
+    onIdAssigned?.(id);
+
+    const peer = new Peer(id, PEER_CONFIG);
+    this.peer = peer;
+
+    // Fallback if signaling handshake stalls without emitting unavailable-id
+    this.connectionTimeout = setTimeout(() => {
+      if (this.peer === peer && !peer.open && !peer.destroyed && !this.connection?.open) {
+        console.warn('Peer ID signaling handshake timed out. Regenerating ID...');
+        const newId = generateFreshPeerId();
+        savePeerId(newId);
+        peer.destroy();
+        if (this.peer === peer) {
+          this.peer = null;
+          this.initialize(onReady, onError, onIdAssigned);
+        }
+      }
+    }, 10000);
+
+    peer.on('open', (connectedId) => {
+      this.clearInitTimeout();
+      this.clearSignalingReconnectTimer();
+      this.signalingReconnectAttempts = 0;
+      this.id = connectedId;
+      onReady(connectedId);
+    });
+
+    peer.on('connection', (conn) => {
+      if (this.onConnectionRequest) {
+        const meta = (conn.metadata || (conn as unknown as { options?: { metadata?: Record<string, unknown> } }).options?.metadata) as
+          | Record<string, unknown>
+          | undefined;
+        this.onConnectionRequest(conn, meta);
+      } else if (!this.connection) {
+        this.setupConnection(conn);
+      } else {
+        conn.close();
+      }
+    });
+
+    peer.on('call', (call) => {
+      if (this.onCallReceived) {
+        this.onCallReceived(call);
+      }
+    });
+
+    peer.on('error', (err: unknown) => {
+      this.clearInitTimeout();
+      const peerErr = err as { type?: string } | undefined;
+      if (peerErr?.type === 'unavailable-id') {
+        console.warn(`Peer ID ${id} is unavailable. Generating a new one...`);
+        const newId = generateFreshPeerId();
+        savePeerId(newId);
+        peer.destroy();
+        if (this.peer === peer) {
+          this.peer = null;
+          this.initialize(onReady, onError, onIdAssigned);
+        }
+        return;
+      }
+
+      if (
+        peerErr?.type &&
+        ['network', 'server-error', 'socket-error', 'socket-closed', 'disconnected'].includes(peerErr.type)
+      ) {
+        this.scheduleSignalingReconnect();
+      }
+
+      onError(err);
+    });
+
+    peer.on('disconnected', () => {
+      if (this.isDestroyed || this.peer !== peer) return;
+      console.log('PeerJS disconnected from signaling. Scheduling reconnect...');
+      this.scheduleSignalingReconnect();
+    });
+  }
+
+  ensureSignalingConnected(): void {
+    if (this.isDestroyed) return;
+    if (!this.peer || this.peer.destroyed) {
+      if (this.savedOnReady && this.savedOnError) {
+        this.initialize(this.savedOnReady, this.savedOnError, this.savedOnIdAssigned);
+      }
+      return;
+    }
+    if (this.peer.disconnected) {
+      this.clearSignalingReconnectTimer();
+      try {
+        this.peer.reconnect();
+      } catch (err) {
+        console.warn('PeerJS immediate signaling reconnect failed:', err);
+        this.scheduleSignalingReconnect();
+      }
+    }
+  }
+
+  connectToPeer(remoteId: string, metadata?: Record<string, unknown>) {
+    if (!remoteId) return;
+    this.ensureSignalingConnected();
+    const peer = this.peer;
+    if (!peer || peer.destroyed) return;
+
+    const doConnect = () => {
+      if (this.peer !== peer || peer.destroyed) return;
+      const conn = peer.connect(remoteId, { metadata });
+      this.setupConnection(conn);
+    };
+
+    if (peer.open) {
+      doConnect();
+    } else {
+      peer.once('open', doConnect);
+    }
+  }
+
+  sendDeclineRequest(remoteId: string, metadata?: Record<string, unknown>) {
+    if (!this.peer || this.peer.destroyed || !remoteId) return;
+    try {
+      const conn = this.peer.connect(remoteId, { metadata });
+      conn.on('open', () => {
+        setTimeout(() => {
+          try {
+            conn.close();
+          } catch {
+            // Ignore close failures
+          }
+        }, 1000);
+      });
+      conn.on('error', () => {});
+    } catch (e) {
+      console.warn('sendDeclineRequest error:', e);
+    }
+  }
+
+  setupConnection(conn: DataConnection) {
+    const prevConn = this.connection;
+    // Update active reference BEFORE closing prevConn so prevConn's close listener ignores it
+    this.connection = conn;
+    this.clearConnectionTimers();
+
+    if (prevConn && prevConn !== conn) {
+      try {
+        prevConn.close();
+      } catch {
+        // Ignore close failures on replaced connection
+      }
     }
 
-    public heartbeatInterval: any = null;
+    let lastActivityAt = Date.now();
 
-    setupConnection(conn: DataConnection) {
-        // If we already have a connection with this peer, close old duplicate safely
-        if (this.connection && this.connection.open && this.connection.peer === conn.peer && this.connection !== conn) {
-            try { this.connection.close(); } catch (_) {}
+    const dropDeadConnection = (reason: string) => {
+      if (this.connection !== conn) return;
+      console.warn(`PeerJS DataConnection ${reason}; triggering recovery.`);
+      this.clearConnectionTimers();
+      this.connection = null;
+      try {
+        conn.close();
+      } catch {
+        // Ignore close failures
+      }
+      this.onDisconnected?.();
+    };
+
+    const attachIceListeners = () => {
+      const pc = conn.peerConnection;
+      if (!pc || this.iceCleanup) return;
+
+      const handleIceChange = () => {
+        if (this.connection !== conn) return;
+        const state = pc.iceConnectionState;
+
+        if (state === 'connected' || state === 'completed') {
+          if (this.iceDisconnectTimer) {
+            clearTimeout(this.iceDisconnectTimer);
+            this.iceDisconnectTimer = null;
+          }
+          if (this.iceFailureTimer) {
+            clearTimeout(this.iceFailureTimer);
+            this.iceFailureTimer = null;
+          }
+          lastActivityAt = Date.now();
+          return;
         }
 
-        this.connection = conn;
-
-        const startHeartbeat = () => {
-            if (this.heartbeatInterval) clearInterval(this.heartbeatInterval);
-            this.heartbeatInterval = setInterval(() => {
-                if (this.connection && this.connection.open) {
-                    try {
-                        this.connection.send({ type: 'ping' as any, timestamp: Date.now() } as any);
-                    } catch (_) {}
+        if (state === 'disconnected') {
+          if (!this.iceDisconnectTimer) {
+            this.iceDisconnectTimer = setTimeout(() => {
+              this.iceDisconnectTimer = null;
+              if (this.connection !== conn) return;
+              if (pc.iceConnectionState === 'disconnected') {
+                try {
+                  pc.restartIce?.();
+                } catch {
+                  // Ignore if restartIce is unavailable
                 }
-            }, 10000); // 10-second keepalive prevents NAT drop
-        };
+                this.iceFailureTimer = setTimeout(() => {
+                  this.iceFailureTimer = null;
+                  if (
+                    this.connection === conn &&
+                    (pc.iceConnectionState === 'disconnected' || pc.iceConnectionState === 'failed')
+                  ) {
+                    dropDeadConnection('ICE disconnected timeout');
+                  }
+                }, 4000);
+              }
+            }, 5000);
+          }
+          return;
+        }
 
-        const handleOpen = () => {
-            startHeartbeat();
-            if (this.onConnected) this.onConnected();
-        };
+        if (state === 'failed' || state === 'closed') {
+          dropDeadConnection(`ICE state ${state}`);
+        }
+      };
+
+      pc.addEventListener('iceconnectionstatechange', handleIceChange);
+      this.iceCleanup = () => {
+        pc.removeEventListener('iceconnectionstatechange', handleIceChange);
+      };
+    };
+
+    const startHeartbeat = () => {
+      this.clearConnectionTimers();
+      lastActivityAt = Date.now();
+      attachIceListeners();
+
+      this.heartbeatInterval = setInterval(() => {
+        if (this.connection !== conn) {
+          this.clearConnectionTimers();
+          return;
+        }
+
+        const pc = conn.peerConnection;
+        if (
+          pc &&
+          (pc.iceConnectionState === 'failed' ||
+            pc.connectionState === 'failed' ||
+            pc.connectionState === 'closed')
+        ) {
+          dropDeadConnection('WebRTC peerConnection failed/closed');
+          return;
+        }
+
+        if (conn.open && Date.now() - lastActivityAt > 28000) {
+          dropDeadConnection('heartbeat timeout (28s without pong)');
+          return;
+        }
 
         if (conn.open) {
-            handleOpen();
-        } else {
-            conn.on('open', handleOpen);
+          try {
+            conn.send({ type: 'ping', timestamp: Date.now() });
+          } catch {
+            // Send failure handled by close/error or next heartbeat timeout
+          }
         }
+      }, 8000);
+    };
 
-        conn.on('data', (data: any) => {
-            // Silently process keepalive heartbeat
-            if (data?.type === 'ping') {
-                if (this.connection && this.connection.open) {
-                    try { this.connection.send({ type: 'pong' as any, timestamp: Date.now() } as any); } catch (_) {}
-                }
-                return;
-            }
-            if (data?.type === 'pong') {
-                return;
-            }
-            if (this.onMessage) {
-                this.onMessage(data as IncomingMessage);
-            }
-        });
+    const handleOpen = () => {
+      if (this.connection !== conn) return;
+      startHeartbeat();
+      this.onConnected?.();
+    };
 
-        conn.on('close', () => {
-            if (this.heartbeatInterval) {
-                clearInterval(this.heartbeatInterval);
-                this.heartbeatInterval = null;
-            }
-            if (this.connection === conn) {
-                this.connection = null;
-            }
-            if (this.onDisconnected) this.onDisconnected();
-        });
-
-        conn.on('error', (err) => {
-            console.warn("Peer connection error:", err);
-            if (this.heartbeatInterval) {
-                clearInterval(this.heartbeatInterval);
-                this.heartbeatInterval = null;
-            }
-            if (this.connection === conn) {
-                this.connection = null;
-            }
-            if (this.onDisconnected) this.onDisconnected();
-        });
+    if (conn.open) {
+      handleOpen();
+    } else {
+      conn.on('open', handleOpen);
+      attachIceListeners();
     }
 
-    isPeerConnected(): boolean {
-        return !!(this.connection && this.connection.open);
-    }
+    conn.on('data', (data: unknown) => {
+      if (this.connection !== conn) return;
+      lastActivityAt = Date.now();
 
-    sendMessage(msg: IncomingMessage): boolean {
-        if (this.connection && this.connection.open) {
-            try {
-                this.connection.send(msg);
-                return true;
-            } catch (e) {
-                console.warn("PeerJS message send failed:", e);
-                return false;
-            }
+      const msg = data as { type?: string } | null;
+      if (msg?.type === 'ping') {
+        if (conn.open) {
+          try {
+            conn.send({ type: 'pong', timestamp: Date.now() });
+          } catch {
+            // Ignore
+          }
         }
-        return false;
-    }
+        return;
+      }
+      if (msg?.type === 'pong') {
+        return;
+      }
+      this.onMessage?.(data as IncomingMessage);
+    });
 
-    startCall(remoteId: string, stream: MediaStream, onRemoteStream: (stream: MediaStream) => void, options?: any): MediaConnection | null {
-        if (!this.peer) return null;
-        this.localStream = stream;
-        const call = this.peer.call(remoteId, stream, options);
-        this.callConnection = call;
-        if (call) {
-            call.on('stream', onRemoteStream);
-        }
-        return call;
-    }
+    conn.on('close', () => {
+      if (this.connection !== conn) return;
+      this.clearConnectionTimers();
+      this.connection = null;
+      this.onDisconnected?.();
+    });
 
-    endCall(stopTracks = true) {
-        if (this.callConnection) {
-            this.callConnection.close();
-            this.callConnection = null;
-        }
-        if (stopTracks && this.localStream) {
-            this.localStream.getTracks().forEach(track => track.stop());
-            this.localStream = null;
-        }
-        if (this.onCallEnded) this.onCallEnded();
-    }
+    conn.on('error', (err) => {
+      console.warn('Peer connection error:', err);
+      if (this.connection !== conn) return;
+      this.clearConnectionTimers();
+      this.connection = null;
+      this.onDisconnected?.();
+    });
+  }
 
-    disconnectChat() {
-        if (this.heartbeatInterval) {
-            clearInterval(this.heartbeatInterval);
-            this.heartbeatInterval = null;
-        }
-        if (this.connection) {
-            try { this.connection.close(); } catch (_) {}
-            this.connection = null;
-        }
-        this.endCall(true);
-    }
+  isPeerConnected(expectedPeerId?: string): boolean {
+    if (!this.connection || !this.connection.open) return false;
+    if (expectedPeerId && this.connection.peer !== expectedPeerId) return false;
+    return true;
+  }
 
-    destroy() {
-        this.disconnectChat();
-        if (this.peer) {
-            this.peer.destroy();
-            this.peer = null;
-        }
+  sendMessage(msg: IncomingMessage, expectedPeerId?: string): boolean {
+    if (!this.isPeerConnected(expectedPeerId)) return false;
+    try {
+      this.connection!.send(msg);
+      return true;
+    } catch (e) {
+      console.warn('PeerJS message send failed:', e);
+      return false;
     }
+  }
+
+  startCall(
+    remoteId: string,
+    stream: MediaStream,
+    onRemoteStream: (stream: MediaStream) => void,
+    options?: Record<string, unknown>
+  ): MediaConnection | null {
+    if (!this.peer || this.peer.destroyed) return null;
+    this.localStream = stream;
+    const call = this.peer.call(remoteId, stream, options);
+    this.callConnection = call;
+    if (call) {
+      call.on('stream', onRemoteStream);
+    }
+    return call;
+  }
+
+  endCall(stopTracks = true) {
+    if (this.callConnection) {
+      try {
+        this.callConnection.close();
+      } catch {
+        // Ignore close error
+      }
+      this.callConnection = null;
+    }
+    if (stopTracks && this.localStream) {
+      this.localStream.getTracks().forEach((track) => track.stop());
+      this.localStream = null;
+    }
+    this.onCallEnded?.();
+  }
+
+  disconnectChat(graceMs = 0) {
+    this.clearConnectionTimers();
+    if (this.connection) {
+      const connToClose = this.connection;
+      this.connection = null;
+      const closeConn = () => {
+        try {
+          connToClose.close();
+        } catch {
+          // Ignore close error
+        }
+      };
+      if (graceMs > 0) {
+        setTimeout(closeConn, graceMs);
+      } else {
+        closeConn();
+      }
+    }
+    this.endCall(true);
+  }
+
+  destroy() {
+    this.isDestroyed = true;
+    this.clearInitTimeout();
+    this.clearSignalingReconnectTimer();
+    this.disconnectChat();
+    if (this.peer) {
+      const peerToDestroy = this.peer;
+      this.peer = null;
+      try {
+        peerToDestroy.destroy();
+      } catch {
+        // Ignore destroy error
+      }
+    }
+  }
 }
 
 export const peerEngine = new PeerEngine();
