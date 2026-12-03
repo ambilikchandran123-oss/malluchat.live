@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useId } from 'react';
 import { MalluLogo } from './MalluLogo';
 import { PeerEngine } from './utils/peer-engine';
 import { isSpam, RateLimiter } from './utils/spam-filter';
@@ -8,7 +8,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { motion } from 'framer-motion';
 import { GifPickerModal } from './components/GifPickerModal';
 import { TwingleChatAdCard } from './components/TwingleChatAdCard';
-import { processImageAttachment } from './utils/image-uploader';
+import { processImageAttachment, uploadOrCompressImage, uploadMediaBlob, blobToDataUrl } from './utils/image-uploader';
 import './index.css';
 
 // Mock UI sounds
@@ -492,10 +492,13 @@ export default function App() {
   // GIF & Image states
   const [showGifPicker, setShowGifPicker] = useState<boolean>(false);
   const [enlargedGifUrl, setEnlargedGifUrl] = useState<string | null>(null);
+  const [enlargedFallbackUrl, setEnlargedFallbackUrl] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState<boolean>(false);
 
   // Reply State
   const [replyingTo, setReplyingTo] = useState<any | null>(null);
+  const replyingToRef = useRef<any | null>(null);
+  replyingToRef.current = replyingTo;
 
   // Admin States
   const [showAdminPanel, setShowAdminPanel] = useState(false);
@@ -531,9 +534,13 @@ export default function App() {
   // Advanced features
   const [remoteTyping, setRemoteTyping] = useState<boolean>(false);
   const [isRecording, setIsRecording] = useState<boolean>(false);
+  const [isSendingVoice, setIsSendingVoice] = useState<boolean>(false);
   const [recordingTime, setRecordingTime] = useState<number>(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordingStreamRef = useRef<MediaStream | null>(null);
   const audioChunksRef = useRef<BlobPart[]>([]);
+  const isStartingRecordingRef = useRef<boolean>(false);
+  const recordingStartTimeRef = useRef<number>(0);
   const typingTimeoutRef = useRef<any>(null);
   const viewModeRef = useRef(viewMode);
   viewModeRef.current = viewMode;
@@ -1748,6 +1755,75 @@ Thank you!`
     };
     window.addEventListener('pagehide', handlePageHide);
 
+    let isUnmounted = false;
+
+    // Resolve both inline JSON envelopes and >4KB ntfy.sh attachment.json envelopes
+    const resolveNtfyPayload = async (envelope: any): Promise<any | null> => {
+      if (!envelope) return null;
+      if (typeof envelope.message === 'string') {
+        try {
+          const parsedMsg = JSON.parse(envelope.message);
+          if (parsedMsg && typeof parsedMsg === 'object') {
+            return parsedMsg;
+          }
+        } catch {
+          // Non-JSON message text — check for attachment.json below
+        }
+      }
+      const attUrl = envelope.attachment?.url;
+      const attName = String(envelope.attachment?.name || '').toLowerCase();
+      const attType = String(envelope.attachment?.type || '').toLowerCase();
+      if (
+        typeof attUrl === 'string' &&
+        attUrl.startsWith('https://') &&
+        (attName.endsWith('.json') || attType === 'application/json')
+      ) {
+        try {
+          const res = await fetch(attUrl);
+          if (!res.ok || isUnmounted) return null;
+          const parsedAtt = await res.json();
+          if (parsedAtt && typeof parsedAtt === 'object') {
+            return parsedAtt;
+          }
+        } catch {
+          // Ignore malformed or expired attachment payload
+        }
+      }
+      return null;
+    };
+
+    const handleIncomingRoomPayload = (payload: any) => {
+      if (!payload || isUnmounted) return;
+      if (payload.isPrivate) {
+        const currentMyId = myIdRef.current || peerEngine.id;
+        const isTargetedToMe = Boolean(
+          payload.recipientId &&
+          currentMyId &&
+          payload.recipientId === currentMyId
+        );
+        const isFromActivePeerWithoutRecipient = Boolean(
+          !payload.recipientId &&
+          payload.senderId &&
+          activePrivatePeerIdRef.current &&
+          payload.senderId === activePrivatePeerIdRef.current &&
+          viewModeRef.current === 'private'
+        );
+        if ((isTargetedToMe || isFromActivePeerWithoutRecipient) && payload.senderId !== currentMyId) {
+          processPrivatePayload(payload);
+        }
+        return;
+      }
+
+      if (isPublicChatMessage(payload)) {
+        setPublicMessages(prev => {
+          if (prev.find(m => m.id === payload.id)) return prev;
+          const updated = [...prev, payload].filter(isPublicChatMessage);
+          safeSaveMessages('malluchat_public_messages', updated);
+          return updated;
+        });
+      }
+    };
+
     // Fetch cached messages from our hosted backend to load history
     const fetchHistoryUrl = isDev
       ? `${BACKEND_URL}/api/messages`
@@ -1755,27 +1831,31 @@ Thank you!`
 
     fetch(fetchHistoryUrl)
       .then(res => isDev ? res.json() : res.text())
-      .then(data => {
+      .then(async (data) => {
+        if (isUnmounted) return;
         let messages: any[] = [];
         if (isDev) {
           if (Array.isArray(data)) messages = data;
         } else {
-          // Parse JSON Lines from ntfy
-          messages = (data as string).split('\n')
+          // Parse JSON Lines from ntfy, including attachment.json payloads >4KB
+          const envelopes = (data as string)
+            .split('\n')
             .filter(line => line.trim() !== '')
             .map(line => {
               try {
                 const parsed = JSON.parse(line);
-                if (parsed.event === 'message') {
-                  return JSON.parse(parsed.message);
-                }
-              } catch (e) { }
-              return null;
+                return parsed?.event === 'message' ? parsed : null;
+              } catch {
+                return null;
+              }
             })
-            .filter(m => m !== null);
+            .filter((env): env is any => env !== null);
+
+          const resolved = await Promise.all(envelopes.map(resolveNtfyPayload));
+          messages = resolved.filter((m): m is any => m !== null);
         }
 
-        if (messages.length > 0) {
+        if (!isUnmounted && messages.length > 0) {
           const chatOnlyMessages = messages.filter(m => isPublicChatMessage(m));
           if (chatOnlyMessages.length > 0) {
             setPublicMessages(prev => {
@@ -1794,7 +1874,6 @@ Thank you!`
 
     // Setup Global Public Chat via custom WebSocket with auto-reconnect
     let ws: WebSocket | null = null;
-    let isUnmounted = false;
     let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
 
     const connectWebSocket = () => {
@@ -1818,40 +1897,15 @@ Thank you!`
             return;
           }
           if (data.event === 'message') {
-            try {
-              const payload = JSON.parse(data.message);
-
-              if (payload && payload.isPrivate) {
-                const currentMyId = myIdRef.current || peerEngine.id;
-                const isTargetedToMe = Boolean(
-                  payload.recipientId &&
-                  currentMyId &&
-                  payload.recipientId === currentMyId
-                );
-                const isFromActivePeerWithoutRecipient = Boolean(
-                  !payload.recipientId &&
-                  payload.senderId &&
-                  activePrivatePeerIdRef.current &&
-                  payload.senderId === activePrivatePeerIdRef.current &&
-                  viewModeRef.current === 'private'
-                );
-                if ((isTargetedToMe || isFromActivePeerWithoutRecipient) && payload.senderId !== currentMyId) {
-                  processPrivatePayload(payload);
+            resolveNtfyPayload(data)
+              .then((payload) => {
+                if (payload) {
+                  handleIncomingRoomPayload(payload);
                 }
-                return;
-              }
-
-              if (isPublicChatMessage(payload)) {
-                setPublicMessages(prev => {
-                  if (prev.find(m => m.id === payload.id)) return prev;
-                  const updated = [...prev, payload].filter(isPublicChatMessage);
-                  safeSaveMessages('malluchat_public_messages', updated);
-                  return updated;
-                });
-              }
-            } catch (e) { }
+              })
+              .catch(() => { });
           }
-        } catch (err) { }
+        } catch { }
       };
 
       currentWs.onclose = () => {
@@ -2237,6 +2291,42 @@ Thank you!`
     return () => clearInterval(interval);
   }, [isRecording]);
 
+  useEffect(() => {
+    if (viewMode && isRecording && mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      isCancelingVoiceRef.current = true;
+      mediaRecorderRef.current.stop();
+    }
+  }, [viewMode]);
+
+  useEffect(() => {
+    if (!enlargedGifUrl) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setEnlargedGifUrl(null);
+        setEnlargedFallbackUrl(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [enlargedGifUrl]);
+
+  useEffect(() => {
+    return () => {
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        isCancelingVoiceRef.current = true;
+        try {
+          mediaRecorderRef.current.stop();
+        } catch {
+          // Ignore stop errors on unmount
+        }
+      }
+      if (recordingStreamRef.current) {
+        recordingStreamRef.current.getTracks().forEach(t => t.stop());
+        recordingStreamRef.current = null;
+      }
+    };
+  }, []);
+
   const scrollToBottom = (force: boolean = false) => {
     if (force) {
       isNearBottomRef.current = true;
@@ -2444,208 +2534,302 @@ Thank you!`
     }, 2500);
   };
 
+  const getVoiceExtension = (mime: string): string => {
+    const m = (mime || '').toLowerCase();
+    if (m.includes('mp4') || m.includes('m4a')) return 'mp4';
+    if (m.includes('ogg')) return 'ogg';
+    if (m.includes('mpeg') || m.includes('mp3')) return 'mp3';
+    if (m.includes('aac')) return 'aac';
+    if (m.includes('wav')) return 'wav';
+    return 'webm';
+  };
+
   const startRecording = async () => {
+    if (isStartingRecordingRef.current || isRecording || isSendingVoice) return;
+    isStartingRecordingRef.current = true;
+
     try {
-      if (!username) {
+      if (!usernameRef.current) {
         setShowLoginModal(true);
         return;
       }
 
-      // Sniff supported MIME type (Cross-browser / iOS Safari / Android compatibility)
-      let mimeType = 'audio/webm';
-      let extension = 'webm';
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+        alert('Voice recording is not supported in this browser.');
+        return;
+      }
 
-      if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
-        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-          mimeType = 'audio/webm;codecs=opus';
-          extension = 'webm';
-        } else if (MediaRecorder.isTypeSupported('audio/webm')) {
-          mimeType = 'audio/webm';
-          extension = 'webm';
-        } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
-          mimeType = 'audio/mp4';
-          extension = 'mp4';
-        } else if (MediaRecorder.isTypeSupported('audio/aac')) {
-          mimeType = 'audio/aac';
-          extension = 'aac';
-        } else if (MediaRecorder.isTypeSupported('audio/wav')) {
-          mimeType = 'audio/wav';
-          extension = 'wav';
-        }
+      // Sniff supported MIME type (Cross-browser / iOS Safari / Android / Desktop compatibility)
+      let selectedMimeType = '';
+      if (typeof MediaRecorder.isTypeSupported === 'function') {
+        const candidates = [
+          'audio/webm;codecs=opus',
+          'audio/webm',
+          'audio/ogg;codecs=opus',
+          'audio/mp4',
+          'audio/aac',
+          'audio/wav',
+        ];
+        selectedMimeType = candidates.find((type) => MediaRecorder.isTypeSupported(type)) || '';
       }
 
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      recordingStreamRef.current = stream;
+
       let mediaRecorder: MediaRecorder;
       try {
-        mediaRecorder = new MediaRecorder(stream, { mimeType });
+        const opts: MediaRecorderOptions = { audioBitsPerSecond: 32000 };
+        if (selectedMimeType) opts.mimeType = selectedMimeType;
+        mediaRecorder = new MediaRecorder(stream, opts);
       } catch (err) {
-        console.warn("Failed to construct MediaRecorder with custom mimeType, falling back to default:", err);
-        mediaRecorder = new MediaRecorder(stream);
+        console.warn("Failed to construct MediaRecorder with custom options, falling back:", err);
+        try {
+          mediaRecorder = selectedMimeType
+            ? new MediaRecorder(stream, { mimeType: selectedMimeType })
+            : new MediaRecorder(stream);
+        } catch {
+          mediaRecorder = new MediaRecorder(stream);
+        }
       }
+
       mediaRecorderRef.current = mediaRecorder;
       audioChunksRef.current = [];
       isCancelingVoiceRef.current = false;
 
       mediaRecorder.ondataavailable = (event) => {
-        if (event.data.size > 0) audioChunksRef.current.push(event.data);
+        if (event.data && event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
       };
 
-      mediaRecorder.onstop = () => {
+      mediaRecorder.onerror = (event) => {
+        console.error('MediaRecorder error:', event);
         stream.getTracks().forEach(t => t.stop());
+        recordingStreamRef.current = null;
+        mediaRecorderRef.current = null;
+        setIsRecording(false);
+        setRecordingTime(0);
+      };
+
+      mediaRecorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        recordingStreamRef.current = null;
+        mediaRecorderRef.current = null;
         setIsRecording(false);
         setRecordingTime(0);
 
-        if (isCancelingVoiceRef.current) return;
-        if (audioChunksRef.current.length === 0) return;
+        if (isCancelingVoiceRef.current || audioChunksRef.current.length === 0) {
+          audioChunksRef.current = [];
+          return;
+        }
 
-        const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
-        const reader = new FileReader();
-        reader.readAsDataURL(audioBlob);
-        reader.onloadend = () => {
-          const base64Audio = reader.result as string;
-          const msg = {
+        const recordedSeconds = Math.max(1, Math.round((Date.now() - recordingStartTimeRef.current) / 1000));
+        const chunkType = (audioChunksRef.current[0] as Blob | undefined)?.type || '';
+        const finalMimeType = mediaRecorder.mimeType || chunkType || selectedMimeType || 'audio/webm';
+        const extension = getVoiceExtension(finalMimeType);
+        const audioBlob = new Blob(audioChunksRef.current, { type: finalMimeType });
+        audioChunksRef.current = [];
+
+        if (audioBlob.size < 100) {
+          alert('Voice recording was too short. Please try again.');
+          return;
+        }
+
+        setIsSendingVoice(true);
+        try {
+          const uploadedUrl = await uploadMediaBlob(audioBlob, `voice_${uuidv4().substring(0, 8)}.${extension}`);
+          const voicePayloadSrc = uploadedUrl || await blobToDataUrl(audioBlob);
+          const replySnapshot = replyingToRef.current;
+
+          const baseMsg: any = {
             id: uuidv4(),
-            senderId: myId,
-            senderName: username,
+            senderId: myIdRef.current || peerEngine.id,
+            senderName: usernameRef.current || 'User',
             type: 'voice',
-            voiceBlob: base64Audio,
+            voiceBlob: voicePayloadSrc,
+            duration: recordedSeconds,
             timestamp: Date.now(),
-            status: 'delivered'
-          } as any;
+            replyToId: replySnapshot?.id,
+            replyText: replySnapshot?.text || 'Voice Message'
+          };
 
           if (viewModeRef.current === 'public') {
-            const sendPublicVoiceMsg = (directUrl: string) => {
-              const publicMsg = { ...msg, voiceBlob: directUrl };
-              setPublicMessages(prev => {
-                const updated = [...prev, publicMsg];
-                safeSaveMessages('malluchat_public_messages', updated);
-                return updated;
-              });
+            setPublicMessages(prev => {
+              const updated = [...prev, baseMsg];
+              safeSaveMessages('malluchat_public_messages', updated);
+              return updated;
+            });
 
-              fetch(POST_URL, {
-                method: 'POST',
-                body: JSON.stringify(publicMsg)
-              }).catch(() => { });
-              sentSound.play().catch(() => { });
-            };
-
-            // Upload voice blob with multi-tier fallback
-            const catboxData = new FormData();
-            catboxData.append('reqtype', 'fileupload');
-            catboxData.append('fileToUpload', audioBlob, `voice_${uuidv4().substring(0, 8)}.${extension}`);
-
-            fetch('https://catbox.moe/user/api.php', {
+            fetch(POST_URL, {
               method: 'POST',
-              body: catboxData
+              body: JSON.stringify(baseMsg)
             })
-              .then(res => res.text())
-              .then(url => {
-                if (url && url.trim().startsWith('http')) {
-                  sendPublicVoiceMsg(url.trim());
-                } else {
-                  throw new Error("Catbox voice upload failed");
+              .then((res) => {
+                if (!res.ok) {
+                  console.warn('Public voice message publish returned HTTP', res.status);
                 }
               })
-              .catch(err => {
-                console.warn("Catbox voice upload failed, trying tmpfiles fallback:", err);
-                const formData = new FormData();
-                formData.append('file', audioBlob, `voice_${uuidv4().substring(0, 8)}.${extension}`);
-
-                fetch('https://tmpfiles.org/api/v1/upload', {
-                  method: 'POST',
-                  body: formData
-                })
-                  .then(res => res.json())
-                  .then(data => {
-                    if (data?.status === 'success' && data?.data?.url) {
-                      const directUrl = data.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
-                      sendPublicVoiceMsg(directUrl);
-                    } else {
-                      // Fallback: embedded compressed base64 audio
-                      sendPublicVoiceMsg(base64Audio);
-                    }
-                  })
-                  .catch(() => {
-                    // Fallback: embedded compressed base64 audio
-                    sendPublicVoiceMsg(base64Audio);
-                  });
-              });
+              .catch(() => { });
+            sentSound.play().catch(() => { });
           } else {
             const remotePeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
-            if (!remotePeerId) return;
+            if (!remotePeerId) {
+              alert('Private chat is not connected right now.');
+              return;
+            }
             const privateVoiceMsg = {
-              ...msg,
-              senderId: myIdRef.current || peerEngine.id,
+              ...baseMsg,
               isPrivate: true,
-              recipientId: remotePeerId
+              recipientId: remotePeerId,
+              status: 'sent'
             };
 
-            const p2pSent = peerEngine.sendMessage(privateVoiceMsg, remotePeerId);
-            if (!p2pSent) {
-              fetch(POST_URL, {
-                method: 'POST',
-                body: JSON.stringify(privateVoiceMsg)
-              }).catch(() => {});
-            }
+            sendPrivateMessage(privateVoiceMsg);
 
             setMessages(prev => {
               const updated = [...prev, privateVoiceMsg];
               safeSaveMessages(`malluchat_private_messages_${remotePeerId}`, updated);
               return updated;
             });
+            if (peerEngine.isPeerConnected(remotePeerId)) {
+              peerEngine.sendMessage({
+                id: uuidv4(),
+                senderId: myIdRef.current || peerEngine.id,
+                senderName: usernameRef.current || 'User',
+                type: 'typing_stop',
+                timestamp: Date.now()
+              }, remotePeerId);
+            }
             sentSound.play().catch(() => { });
           }
-        };
+
+          setReplyingTo(null);
+          scrollToBottom(true);
+        } catch (err) {
+          console.error('Failed to process voice message:', err);
+          alert('Failed to send voice message. Please try again.');
+        } finally {
+          setIsSendingVoice(false);
+        }
       };
 
+      recordingStartTimeRef.current = Date.now();
       mediaRecorder.start(250);
       setIsRecording(true);
-    } catch (e) {
-      alert('Microphone access is required for voice messages.');
+    } catch (e: any) {
+      if (e?.name === 'NotFoundError' || e?.name === 'DevicesNotFoundError') {
+        alert('No microphone found on this device.');
+      } else {
+        alert('Microphone access is required for voice messages.');
+      }
+    } finally {
+      isStartingRecordingRef.current = false;
     }
   };
 
   const stopRecordingAndSend = () => {
-    if (mediaRecorderRef.current && isRecording) {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       mediaRecorderRef.current.stop();
     }
   };
 
   const cancelRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
       isCancelingVoiceRef.current = true;
       mediaRecorderRef.current.stop();
     }
   };
 
-  const CustomAudioPlayer = ({ src, isMine }: { src: string, isMine: boolean }) => {
+  const CustomAudioPlayer = ({ src, isMine, durationHint }: { src: string; isMine: boolean; durationHint?: number }) => {
+    const playerId = useId();
     const audioRef = useRef<HTMLAudioElement>(null);
+    const objectUrlRef = useRef<string | null>(null);
+    const [resolvedSrc, setResolvedSrc] = useState<string>(src);
     const [isPlaying, setIsPlaying] = useState(false);
+    const [isLoadingAudio, setIsLoadingAudio] = useState(false);
+    const [audioError, setAudioError] = useState<string | null>(null);
     const [progress, setProgress] = useState(0);
-    const [duration, setDuration] = useState<number>(0);
+    const [duration, setDuration] = useState<number>(durationHint && isFinite(durationHint) && durationHint > 0 ? durationHint : 0);
     const [currentTime, setCurrentTime] = useState<number>(0);
+
+    useEffect(() => {
+      if (objectUrlRef.current) {
+        URL.revokeObjectURL(objectUrlRef.current);
+        objectUrlRef.current = null;
+      }
+      setResolvedSrc(src);
+      setIsPlaying(false);
+      setIsLoadingAudio(false);
+      setAudioError(null);
+      setProgress(0);
+      setCurrentTime(0);
+      setDuration(durationHint && isFinite(durationHint) && durationHint > 0 ? durationHint : 0);
+
+      return () => {
+        if (objectUrlRef.current) {
+          URL.revokeObjectURL(objectUrlRef.current);
+          objectUrlRef.current = null;
+        }
+      };
+    }, [src, durationHint]);
+
+    useEffect(() => {
+      const handleOtherPlayerStart = (event: Event) => {
+        const activeId = (event as CustomEvent<string>).detail;
+        if (activeId !== playerId && audioRef.current && !audioRef.current.paused) {
+          audioRef.current.pause();
+          setIsPlaying(false);
+        }
+      };
+      window.addEventListener('malluchat-audio-play', handleOtherPlayerStart);
+      return () => window.removeEventListener('malluchat-audio-play', handleOtherPlayerStart);
+    }, [playerId]);
 
     useEffect(() => {
       const audio = audioRef.current;
       if (!audio) return;
 
-      setIsPlaying(false);
-      setProgress(0);
-      setCurrentTime(0);
-      setDuration(0);
+      let probingInfinity = false;
 
-      const updateProgress = () => {
-        setCurrentTime(audio.currentTime);
+      const updateDurationFromAudio = () => {
         const dur = audio.duration;
         if (dur && isFinite(dur) && dur > 0) {
           setDuration(dur);
-          setProgress((audio.currentTime / dur) * 100);
+          return true;
+        }
+        return false;
+      };
+
+      const updateProgress = () => {
+        if (probingInfinity) return;
+        setCurrentTime(audio.currentTime);
+        const dur = (audio.duration && isFinite(audio.duration) && audio.duration > 0)
+          ? audio.duration
+          : duration;
+        if (dur && isFinite(dur) && dur > 0) {
+          if (audio.duration && isFinite(audio.duration)) setDuration(audio.duration);
+          setProgress(Math.min(100, (audio.currentTime / dur) * 100));
         }
       };
 
       const handleLoadedMetadata = () => {
-        if (audio.duration && isFinite(audio.duration) && audio.duration > 0) {
-          setDuration(audio.duration);
+        if (updateDurationFromAudio()) return;
+        // Workaround for Chromium WebM recordings reporting Infinity duration
+        if (audio.duration === Infinity && audio.paused && audio.currentTime === 0) {
+          probingInfinity = true;
+          const finishProbe = () => {
+            probingInfinity = false;
+            updateDurationFromAudio();
+            audio.currentTime = 0;
+            setCurrentTime(0);
+            setProgress(0);
+          };
+          audio.addEventListener('timeupdate', finishProbe, { once: true });
+          try {
+            audio.currentTime = 1e101;
+          } catch {
+            probingInfinity = false;
+          }
         }
       };
 
@@ -2655,9 +2839,15 @@ Thank you!`
         setCurrentTime(0);
       };
 
+      const handlePause = () => {
+        setIsPlaying(false);
+      };
+
       audio.addEventListener('timeupdate', updateProgress);
       audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+      audio.addEventListener('durationchange', updateDurationFromAudio);
       audio.addEventListener('ended', handleEnded);
+      audio.addEventListener('pause', handlePause);
 
       if (audio.readyState >= 1) {
         handleLoadedMetadata();
@@ -2666,42 +2856,125 @@ Thank you!`
       return () => {
         audio.removeEventListener('timeupdate', updateProgress);
         audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+        audio.removeEventListener('durationchange', updateDurationFromAudio);
         audio.removeEventListener('ended', handleEnded);
+        audio.removeEventListener('pause', handlePause);
       };
-    }, [src]);
+    }, [resolvedSrc, duration]);
 
-    const togglePlay = () => {
+    const loadBlobFallbackUrl = async (): Promise<string | null> => {
+      if (!src || (!src.startsWith('http://') && !src.startsWith('https://'))) return null;
+      if (objectUrlRef.current) return objectUrlRef.current;
+
+      const res = await fetch(src);
+      if (!res.ok) {
+        throw new Error(res.status === 404 || res.status === 410 ? 'Voice note expired' : `HTTP ${res.status}`);
+      }
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (contentType.includes('text/html')) {
+        throw new Error('Voice note link unavailable');
+      }
+      let blob = await res.blob();
+      if (!blob || blob.size === 0) {
+        throw new Error('Empty voice note');
+      }
+      // Normalize generic/video MP4 MIME for broad HTMLAudioElement playback
+      if (!blob.type || blob.type === 'application/octet-stream' || blob.type === 'video/mp4') {
+        const lowerUrl = src.toLowerCase();
+        const inferredMime = lowerUrl.endsWith('.mp4') || lowerUrl.endsWith('.m4a')
+          ? 'audio/mp4'
+          : lowerUrl.endsWith('.ogg')
+            ? 'audio/ogg'
+            : lowerUrl.endsWith('.aac')
+              ? 'audio/aac'
+              : lowerUrl.endsWith('.wav')
+                ? 'audio/wav'
+                : 'audio/webm';
+        blob = new Blob([blob], { type: inferredMime });
+      }
+      const objUrl = URL.createObjectURL(blob);
+      objectUrlRef.current = objUrl;
+      setResolvedSrc(objUrl);
+      return objUrl;
+    };
+
+    const togglePlay = async (e: React.MouseEvent) => {
+      e.stopPropagation();
       const audio = audioRef.current;
-      if (!audio) return;
+      if (!audio || isLoadingAudio) return;
 
       if (isPlaying) {
         audio.pause();
         setIsPlaying(false);
-      } else {
-        const promise = audio.play();
-        if (promise !== undefined) {
-          promise
-            .then(() => setIsPlaying(true))
-            .catch(err => {
-              console.error("Audio playback error:", err);
-              setIsPlaying(false);
-            });
+        return;
+      }
+
+      setAudioError(null);
+      window.dispatchEvent(new CustomEvent('malluchat-audio-play', { detail: playerId }));
+
+      try {
+        await audio.play();
+        setIsPlaying(true);
+      } catch (primaryErr) {
+        if (src.startsWith('http://') || src.startsWith('https://')) {
+          setIsLoadingAudio(true);
+          try {
+            const blobUrl = await loadBlobFallbackUrl();
+            if (!blobUrl || !audioRef.current) throw primaryErr;
+            audioRef.current.src = blobUrl;
+            audioRef.current.load();
+            await audioRef.current.play();
+            setIsPlaying(true);
+          } catch (fallbackErr: any) {
+            console.error("Audio playback error:", fallbackErr);
+            setIsPlaying(false);
+            setAudioError(fallbackErr?.message || 'Unable to play audio');
+          } finally {
+            setIsLoadingAudio(false);
+          }
+        } else {
+          console.error("Audio playback error:", primaryErr);
+          setIsPlaying(false);
+          setAudioError('Audio format not supported on this device');
         }
       }
     };
 
-    const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    const effectiveDuration = (duration && isFinite(duration) && duration > 0)
+      ? duration
+      : ((audioRef.current?.duration && isFinite(audioRef.current.duration) && audioRef.current.duration > 0) ? audioRef.current.duration : 0);
+
+    const seekByRatio = (ratio: number) => {
       const audio = audioRef.current;
-      if (!audio) return;
+      if (!audio || effectiveDuration <= 0) return;
+      const clamped = Math.min(1, Math.max(0, ratio));
+      const newTime = clamped * effectiveDuration;
+      try {
+        if (isFinite(audio.duration) && audio.duration > 0) {
+          audio.currentTime = newTime;
+        }
+      } catch {
+        // Ignore non-seekable streams before full load
+      }
+      setCurrentTime(newTime);
+      setProgress(clamped * 100);
+    };
+
+    const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+      e.stopPropagation();
       const rect = e.currentTarget.getBoundingClientRect();
-      const clickX = e.clientX - rect.left;
-      const width = rect.width;
-      const dur = duration || (isFinite(audio.duration) ? audio.duration : 0);
-      if (dur > 0) {
-        const newTime = (clickX / width) * dur;
-        audio.currentTime = newTime;
-        setCurrentTime(newTime);
-        setProgress((newTime / dur) * 100);
+      if (!rect.width) return;
+      seekByRatio((e.clientX - rect.left) / rect.width);
+    };
+
+    const handleSeekKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+      if (effectiveDuration <= 0) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        seekByRatio((currentTime + 2) / effectiveDuration);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        seekByRatio((currentTime - 2) / effectiveDuration);
       }
     };
 
@@ -2712,20 +2985,48 @@ Thank you!`
       return `${mins}:${secs.toString().padStart(2, '0')}`;
     };
 
-    const displayTime = isPlaying || currentTime > 0 ? currentTime : (duration || currentTime);
+    const displayTime = isPlaying || currentTime > 0 ? currentTime : effectiveDuration;
 
     return (
-      <div className="audio-player-wrapper" style={{ background: isMine ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.08)', padding: '8px 12px', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '8px', minWidth: '180px' }}>
-        <audio ref={audioRef} src={src} className="hidden-audio" preload="auto" />
-        <button className="play-btn" onClick={togglePlay} style={{ background: isMine ? 'var(--primary)' : 'var(--text-main)', color: '#000', width: '36px', height: '36px', minWidth: '36px', border: 'none', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-          {isPlaying ? (
-            <div style={{ width: '10px', height: '10px', background: '#000', borderRadius: '1px' }}></div>
+      <div
+        className={`audio-player-wrapper ${isMine ? 'audio-mine' : 'audio-theirs'}`}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        <audio ref={audioRef} src={resolvedSrc} className="hidden-audio" preload="metadata" />
+        <button
+          type="button"
+          className="play-btn"
+          onClick={togglePlay}
+          aria-label={isPlaying ? 'Pause voice message' : 'Play voice message'}
+          disabled={isLoadingAudio}
+        >
+          {isLoadingAudio ? (
+            <Loader2 size={16} className="spin" aria-hidden="true" />
+          ) : isPlaying ? (
+            <div style={{ width: '10px', height: '10px', background: 'currentColor', borderRadius: '1px' }} aria-hidden="true"></div>
           ) : (
-            <div style={{ width: '0', height: '0', borderStyle: 'solid', borderWidth: '6px 0 6px 10px', borderColor: 'transparent transparent transparent #000', marginLeft: '2px' }}></div>
+            <div style={{ width: '0', height: '0', borderStyle: 'solid', borderWidth: '6px 0 6px 10px', borderColor: 'transparent transparent transparent currentColor', marginLeft: '2px' }} aria-hidden="true"></div>
           )}
         </button>
-        <div className="audio-progress" onClick={handleSeek} style={{ flex: 1, height: '6px', background: 'rgba(255,255,255,0.15)', borderRadius: '3px', position: 'relative', overflow: 'hidden', cursor: 'pointer' }}>
-          <div className="audio-progress-bar" style={{ width: `${Math.min(100, Math.max(0, progress))}%`, height: '100%', background: isMine ? 'var(--primary)' : 'var(--text-main)', transition: isPlaying ? 'width 0.1s linear' : 'none' }}></div>
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
+          <div
+            className="audio-progress"
+            role="slider"
+            tabIndex={0}
+            aria-label="Seek voice message"
+            aria-valuemin={0}
+            aria-valuemax={Math.round(effectiveDuration)}
+            aria-valuenow={Math.round(currentTime)}
+            onClick={handleSeek}
+            onKeyDown={handleSeekKeyDown}
+          >
+            <div className="audio-progress-bar" style={{ width: `${Math.min(100, Math.max(0, progress))}%`, transition: isPlaying ? 'width 0.1s linear' : 'none' }}></div>
+          </div>
+          {audioError && (
+            <span style={{ fontSize: '0.68rem', color: 'var(--danger)', lineHeight: 1.2 }}>
+              {audioError}
+            </span>
+          )}
         </div>
         <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', minWidth: '35px', textAlign: 'right', fontFamily: 'monospace' }}>
           {formatTime(displayTime)}
@@ -2927,27 +3228,46 @@ Thank you!`
   };
 
   const handleSendImage = (imageUrl: string, title?: string, thumbUrl?: string) => {
-    if (!username && viewMode === 'public') {
+    const currentViewMode = viewModeRef.current;
+    const activeUser = usernameRef.current || username;
+    if (!activeUser && currentViewMode === 'public') {
       setShowLoginModal(true);
+      return;
+    }
+    const primaryUrl = imageUrl || thumbUrl;
+    const fallbackUrl = thumbUrl || imageUrl;
+    if (!primaryUrl) {
+      alert("Failed to process image attachment.");
       return;
     }
     if (!rateLimiter.current.checkLimit()) return alert("Slow down.");
 
     const senderId = myIdRef.current || peerEngine.id;
-    const msg = {
+    const replySnapshot = replyingToRef.current;
+    const msg: any = {
       id: uuidv4(),
       type: 'image',
-      imageUrl: imageUrl || thumbUrl,
-      thumbUrl: thumbUrl || imageUrl,
+      imageUrl: primaryUrl,
+      thumbUrl: fallbackUrl,
       text: title || 'Image',
       timestamp: Date.now(),
       status: 'sent',
-      replyToId: replyingTo?.id,
-      replyText: replyingTo?.text || "Photo"
+      replyToId: replySnapshot?.id,
+      replyText: replySnapshot?.text || "Photo"
     };
 
-    if (viewMode === 'public') {
-      const publicMsg = { ...msg, senderId, senderName: username };
+    if (currentViewMode === 'public') {
+      const publicMsg: any = { ...msg, senderId, senderName: activeUser };
+      if (
+        typeof publicMsg.imageUrl === 'string' &&
+        publicMsg.imageUrl.startsWith('https://') &&
+        publicMsg.thumbUrl &&
+        publicMsg.thumbUrl !== publicMsg.imageUrl &&
+        JSON.stringify(publicMsg).length > 3600
+      ) {
+        delete publicMsg.thumbUrl;
+      }
+
       setPublicMessages(prev => {
         const updated = [...prev, publicMsg];
         safeSaveMessages('malluchat_public_messages', updated);
@@ -2956,11 +3276,18 @@ Thank you!`
       fetch(POST_URL, {
         method: 'POST',
         body: JSON.stringify(publicMsg)
-      }).catch(() => { });
+      })
+        .then((res) => {
+          if (!res.ok) {
+            console.warn('Public image publish returned HTTP', res.status);
+          }
+        })
+        .catch(() => { });
+      sentSound.play().catch(() => { });
     } else {
       sendPrivateMessage(msg);
       setMessages(prev => {
-        const updated = [...prev, { ...msg, senderId, senderName: username }];
+        const updated = [...prev, { ...msg, senderId, senderName: activeUser }];
         const peerId = activePrivatePeerIdRef.current;
         if (peerId) {
           safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
@@ -2969,7 +3296,7 @@ Thank you!`
       });
       const targetPeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
       if (targetPeerId && peerEngine.isPeerConnected(targetPeerId)) {
-        peerEngine.sendMessage({ id: uuidv4(), senderId, senderName: username, type: 'typing_stop', timestamp: Date.now() }, targetPeerId);
+        peerEngine.sendMessage({ id: uuidv4(), senderId, senderName: activeUser, type: 'typing_stop', timestamp: Date.now() }, targetPeerId);
       }
       sentSound.play().catch(() => { });
     }
@@ -2979,10 +3306,12 @@ Thank you!`
   };
 
   const handleImageFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const inputEl = e.currentTarget;
+    const file = inputEl.files?.[0];
+    inputEl.value = '';
+    if (!file || isUploadingImage) return;
 
-    if (!username && viewMode === 'public') {
+    if (!usernameRef.current && viewModeRef.current === 'public') {
       setShowLoginModal(true);
       return;
     }
@@ -2992,10 +3321,9 @@ Thank you!`
       const res = await processImageAttachment(file);
       handleSendImage(res.imageUrl, file.name, res.thumbUrl);
     } catch (err) {
-      alert("Failed to process image attachment. Please try again.");
+      alert(err instanceof Error ? err.message : "Failed to process image attachment. Please try again.");
     } finally {
       setIsUploadingImage(false);
-      e.target.value = '';
     }
   };
 
@@ -3773,25 +4101,19 @@ Thank you!`
                       <input className="input-field" value={adImageUrl} onChange={e => setAdImageUrl(e.target.value)} placeholder="https://..." />
                       <label className="icon-btn" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, padding: '0 10px', background: 'rgba(255,255,255,0.1)' }}>
                         Upload
-                        <input type="file" style={{ display: 'none' }} accept="image/*" onChange={(e) => {
-                          const file = e.target.files?.[0];
+                        <input type="file" style={{ display: 'none' }} accept="image/*" onChange={async (e) => {
+                          const inputEl = e.currentTarget;
+                          const file = inputEl.files?.[0];
+                          inputEl.value = '';
                           if (file) {
                             setAdImageUrl('Uploading...');
-                            const form = new FormData();
-                            form.append('file', file);
-                            fetch('https://tmpfiles.org/api/v1/upload', {
-                              method: 'POST',
-                              body: form
-                            })
-                              .then(res => res.json())
-                              .then(data => {
-                                const directUrl = data.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
-                                setAdImageUrl(directUrl);
-                              })
-                              .catch(() => {
-                                alert('Failed to upload ad image.');
-                                setAdImageUrl('');
-                              });
+                            try {
+                              const url = await uploadOrCompressImage(file);
+                              setAdImageUrl(url);
+                            } catch {
+                              alert('Failed to upload ad image.');
+                              setAdImageUrl('');
+                            }
                           }
                         }} />
                       </label>
@@ -4594,7 +4916,13 @@ Thank you!`
                           <img
                             src={msg.imageUrl || msg.thumbUrl}
                             alt={msg.text || 'Photo'}
-                            onClick={() => setEnlargedGifUrl(msg.imageUrl || msg.thumbUrl || null)}
+                            loading="lazy"
+                            decoding="async"
+                            onClick={(e) => {
+                              const activeSrc = e.currentTarget.currentSrc || e.currentTarget.src || msg.imageUrl || msg.thumbUrl || null;
+                              setEnlargedGifUrl(activeSrc);
+                              setEnlargedFallbackUrl(msg.thumbUrl || null);
+                            }}
                             onError={(e) => {
                               const target = e.currentTarget;
                               if (msg.thumbUrl && target.src !== msg.thumbUrl) {
@@ -4614,7 +4942,7 @@ Thank you!`
                         </div>
                       )}
                       {msg.type === 'voice' && (
-                        <CustomAudioPlayer src={msg.voiceBlob} isMine={isMine} />
+                        <CustomAudioPlayer src={msg.voiceBlob} isMine={isMine} durationHint={msg.duration} />
                       )}
                       {msg.type === 'ad' && (
                         <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -4803,39 +5131,54 @@ Thank you!`
 
                     <label
                       className="send-btn"
-                      style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--primary)', border: '1px solid var(--panel-border)', cursor: isUploadingImage ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                      title="Send Image / Photo"
+                      onClick={(e) => {
+                        if (isUploadingImage || isSendingVoice) {
+                          e.preventDefault();
+                          return;
+                        }
+                        if (viewMode === 'public' && !username) {
+                          e.preventDefault();
+                          setShowLoginModal(true);
+                        }
+                      }}
+                      style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--primary)', border: '1px solid var(--panel-border)', cursor: (isUploadingImage || isSendingVoice) ? 'wait' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: (isUploadingImage || isSendingVoice) ? 0.65 : 1 }}
+                      title={isUploadingImage ? "Uploading Photo..." : "Send Image / Photo"}
+                      aria-label={isUploadingImage ? "Uploading Photo" : "Send Image or Photo"}
                     >
-                      {isUploadingImage ? <Loader2 size={20} className="spin" /> : <Camera size={20} />}
+                      {isUploadingImage ? <Loader2 size={20} className="spin" aria-hidden="true" /> : <Camera size={20} aria-hidden="true" />}
                       <input
                         type="file"
                         accept="image/*"
                         onChange={handleImageFileUpload}
-                        disabled={isUploadingImage}
+                        disabled={isUploadingImage || isSendingVoice}
                         style={{ display: 'none' }}
                       />
                     </label>
                   </>
                 )}
 
-                {(viewMode === 'public' ? publicInput : inputText) ? (
+                {!isRecording && (viewMode === 'public' ? publicInput : inputText) ? (
                   <button
                     className="send-btn"
                     onClick={() => {
                       if (!username) { setShowLoginModal(true); return; }
                       if (viewMode === 'public') { handleSendPublic(); } else { handleSend(); }
                     }}
+                    title="Send Message"
+                    aria-label="Send Message"
                   >
-                    <Send size={20} />
+                    <Send size={20} aria-hidden="true" />
                   </button>
                 ) : (
                   <button
                     className="send-btn"
                     onClick={isRecording ? stopRecordingAndSend : startRecording}
-                    style={isRecording ? { background: 'var(--primary)', color: '#000' } : { background: 'var(--panel-bg)', color: 'var(--text-main)', border: '1px solid var(--panel-border)' }}
-                    title={isRecording ? "Send Voice Message" : "Record Voice Message"}
+                    disabled={isSendingVoice}
+                    style={isRecording ? { background: 'var(--primary)', color: '#000' } : { background: 'var(--panel-bg)', color: 'var(--text-main)', border: '1px solid var(--panel-border)', opacity: isSendingVoice ? 0.65 : 1, cursor: isSendingVoice ? 'wait' : 'pointer' }}
+                    title={isSendingVoice ? "Sending Voice Message..." : isRecording ? "Send Voice Message" : "Record Voice Message"}
+                    aria-label={isSendingVoice ? "Sending Voice Message" : isRecording ? "Send Voice Message" : "Record Voice Message"}
                   >
-                    {isRecording ? <Send size={20} /> : <Mic size={20} />}
+                    {isSendingVoice ? <Loader2 size={20} className="spin" aria-hidden="true" /> : isRecording ? <Send size={20} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
                   </button>
                 )}
               </div>
@@ -4926,12 +5269,21 @@ Thank you!`
             justifyContent: 'center',
             padding: '1rem'
           }}
-          onClick={() => setEnlargedGifUrl(null)}
+          onClick={() => {
+            setEnlargedGifUrl(null);
+            setEnlargedFallbackUrl(null);
+          }}
         >
-          <div style={{ position: 'relative', maxWidth: '90vw', maxHeight: '90vh' }}>
+          <div style={{ position: 'relative', maxWidth: '90vw', maxHeight: '90vh' }} onClick={(e) => e.stopPropagation()}>
             <img
               src={enlargedGifUrl}
-              alt="GIF Preview"
+              alt="Image Preview"
+              onError={(e) => {
+                const target = e.currentTarget;
+                if (enlargedFallbackUrl && target.src !== enlargedFallbackUrl) {
+                  target.src = enlargedFallbackUrl;
+                }
+              }}
               style={{
                 width: '100%',
                 height: '100%',
@@ -4942,7 +5294,12 @@ Thank you!`
               }}
             />
             <button
-              onClick={() => setEnlargedGifUrl(null)}
+              type="button"
+              aria-label="Close preview"
+              onClick={() => {
+                setEnlargedGifUrl(null);
+                setEnlargedFallbackUrl(null);
+              }}
               style={{
                 position: 'absolute',
                 top: '-15px',
@@ -4961,7 +5318,7 @@ Thank you!`
                 boxShadow: '0 4px 12px rgba(0,0,0,0.5)'
               }}
             >
-              <X size={20} />
+              <X size={20} aria-hidden="true" />
             </button>
           </div>
         </div>

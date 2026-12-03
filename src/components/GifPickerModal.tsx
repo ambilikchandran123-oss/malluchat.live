@@ -134,10 +134,17 @@ export const GifPickerModal: React.FC<GifPickerModalProps> = ({ isOpen, onClose,
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const inputEl = e.currentTarget;
+    const file = inputEl.files?.[0];
+    inputEl.value = '';
     if (!file) return;
 
-    if (!file.type.includes('gif') && !file.type.includes('image')) {
+    const isValidImage =
+      file.type.includes('gif') ||
+      file.type.startsWith('image/') ||
+      /\.(gif|png|jpe?g|webp|avif|bmp)$/i.test(file.name || '');
+
+    if (!isValidImage) {
       alert('Please select a valid GIF or image file.');
       return;
     }
@@ -148,7 +155,7 @@ export const GifPickerModal: React.FC<GifPickerModalProps> = ({ isOpen, onClose,
       onSelectGif(directUrl, file.name);
       onClose();
     } catch (err) {
-      alert('Failed to upload GIF file. Please check internet connection or try pasting direct URL.');
+      alert(err instanceof Error ? err.message : 'Failed to upload GIF file. Please check internet connection or try pasting direct URL.');
     } finally {
       setIsUploading(false);
     }

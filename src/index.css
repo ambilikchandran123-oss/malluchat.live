@@ -548,8 +548,27 @@ body {
 .audio-player-wrapper {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-width: 200px;
+  gap: 0.6rem;
+  min-width: min(210px, 62vw);
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 18px;
+}
+
+.audio-player-wrapper.audio-mine {
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.audio-player-wrapper.audio-theirs {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.light-mode .audio-player-wrapper.audio-mine {
+  background: rgba(16, 185, 129, 0.14);
+}
+
+.light-mode .audio-player-wrapper.audio-theirs {
+  background: rgba(15, 23, 42, 0.06);
 }
 
 .audio-controls {
@@ -560,29 +579,50 @@ body {
 
 .play-btn {
   background: var(--primary);
-  color: #000;
+  color: #052e16;
   border: none;
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  min-height: 38px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+  flex-shrink: 0;
+}
+
+.play-btn:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.play-btn:focus-visible,
+.audio-progress:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .audio-progress {
   flex: 1;
-  height: 4px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 2px;
-  min-width: 100px;
+  height: 6px;
+  background: rgba(148, 163, 184, 0.32);
+  border-radius: 999px;
+  min-width: 80px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.light-mode .audio-progress {
+  background: rgba(15, 23, 42, 0.16);
 }
 
 .audio-progress-bar {
   height: 100%;
   background: var(--primary);
-  border-radius: 2px;
+  border-radius: 999px;
   width: 0%;
 }
 
@@ -2637,8 +2677,16 @@ body {
   border-color: rgba(74, 222, 128, 0.35);
 }
 
+.spin,
 .spin-animation {
   animation: spin 1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spin,
+  .spin-animation {
+    animation-duration: 3s;
+  }
 }
 
 @keyframes spin {
