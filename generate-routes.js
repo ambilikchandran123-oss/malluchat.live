@@ -464,9 +464,9 @@ const routeMetadata = {
   },
   'payment-help': {
     title: 'Payment Help & Customer Support | MalluChat',
-    description: 'MalluChat Payment Help & Customer Support. Resolve transaction issues, get manual verification, and redeem calling tokens via teamtwingle@gmail.com.',
+    description: 'MalluChat Payment Help & Customer Support. Claim your payment by uploading your payment screenshot on twingle.online (recommended), get manual verification via teamtwingle@gmail.com, or redeem calling tokens.',
     h1: 'Payment Help & Customer Support - MalluChat',
-    intro: 'Need help with your payment? Review our strict non-refund policy, contact support at teamtwingle@gmail.com, or submit your unique calling token.'
+    intro: 'Need help with your payment? Recommended: visit https://twingle.online to upload your payment screenshot and claim your features, or contact support at teamtwingle@gmail.com and redeem your calling token.'
   }
 };
 

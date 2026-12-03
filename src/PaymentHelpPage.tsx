@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { MalluLogo } from './MalluLogo';
-import { Headphones, Mail, Copy, KeyRound, ShieldAlert, ArrowLeft, Send, CheckCircle2 } from 'lucide-react';
+import { Headphones, Mail, Copy, KeyRound, ShieldAlert, ArrowLeft, Send, CheckCircle2, ExternalLink, Sparkles, Upload } from 'lucide-react';
 
 export const PaymentHelpPage = () => {
   const [copiedSupportEmail, setCopiedSupportEmail] = useState<boolean>(false);
@@ -15,7 +15,10 @@ export const PaymentHelpPage = () => {
     document.title = 'Payment Help & Customer Support | MalluChat';
     const desc = document.querySelector('meta[name="description"]');
     if (desc) {
-      desc.setAttribute('content', 'MalluChat Payment Help & Customer Support. Resolve transaction issues, get manual UPI verification, and redeem calling tokens.');
+      desc.setAttribute(
+        'content',
+        'MalluChat Payment Help & Customer Support. Claim your payment by uploading your payment screenshot on twingle.online (recommended), get manual verification via teamtwingle@gmail.com, or redeem calling tokens.'
+      );
     }
   }, []);
 
@@ -190,6 +193,47 @@ Thank you!`;
         <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: '1.25rem' }}>
           If you encountered any payment failure, deduction without immediate activation, or have any transaction-related question, our support team is here to assist you.
         </p>
+
+        {/* RECOMMENDED OPTION: Claim Payment & Features on Twingle.online */}
+        <article className="payment-recommended-card" aria-labelledby="twingle-claim-heading">
+          <header className="payment-recommended-header">
+            <div className="payment-recommended-title-wrap">
+              <span className="payment-recommended-icon" aria-hidden="true">
+                <Upload size={18} aria-hidden="true" />
+              </span>
+              <h3 id="twingle-claim-heading" className="payment-recommended-title">
+                Claim Payment &amp; Unlock Features via Twingle.online
+              </h3>
+            </div>
+            <span className="payment-recommended-badge">
+              <Sparkles size={12} aria-hidden="true" />
+              <span>Recommended</span>
+            </span>
+          </header>
+
+          <p className="payment-recommended-desc">
+            If there is any payment issue, you can also claim your payment directly on{' '}
+            <strong>https://twingle.online</strong>. Open Twingle, upload your payment screenshot, and claim your features faster.
+          </p>
+
+          <ol className="payment-recommended-steps">
+            <li>Open <strong>https://twingle.online</strong> using the button below.</li>
+            <li>Upload your payment screenshot showing your transaction details.</li>
+            <li>Submit to claim your payment and activate your features.</li>
+          </ol>
+
+          <footer className="payment-recommended-footer">
+            <a
+              href="https://twingle.online"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="payment-recommended-cta"
+            >
+              <span>Open twingle.online &amp; Claim Features</span>
+              <ExternalLink size={16} aria-hidden="true" />
+            </a>
+          </footer>
+        </article>
 
         {/* STRICT NO REFUND & USAGE POLICY NOTICE */}
         <div style={{
