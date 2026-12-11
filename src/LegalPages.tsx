@@ -23,6 +23,8 @@ const useMeta = (title: string, description: string, canonicalPath: string) => {
         if (canonical) {
             canonical.setAttribute('href', `https://malluchat.live${canonicalPath}`);
         }
+        updateMeta('meta[property="og:url"]', `https://malluchat.live${canonicalPath}`);
+        updateMeta('meta[name="twitter:url"]', `https://malluchat.live${canonicalPath}`);
     }, [title, description, canonicalPath]);
 };
 
@@ -62,17 +64,17 @@ const Header = ({ title }: { title: string }) => (
 );
 
 const Section = ({ title, children }: { title: string, children: React.ReactNode }) => (
-    <div style={{ marginBottom: '1.5rem' }}>
-        <h3 style={{ color: '#fff', marginBottom: '0.5rem', fontSize: '1.2rem' }}>{title}</h3>
+    <section style={{ marginBottom: '1.5rem' }}>
+        <h2 style={{ color: '#fff', marginBottom: '0.5rem', fontSize: '1.2rem' }}>{title}</h2>
         <div style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>{children}</div>
-    </div>
+    </section>
 );
 
 export const PrivacyPage = () => {
     useMeta(
-        'Privacy Policy - Mallu Chat',
-        'Learn about Mallu Chat privacy policy, peer-to-peer WebRTC security, and zero data storage principles.',
-        '/privacy'
+        'Privacy Policy | MalluChat',
+        'Learn about MalluChat privacy policy, peer-to-peer WebRTC architecture, and 24-hour local browser storage limits.',
+        '/privacy/'
     );
 
     return (
@@ -140,9 +142,9 @@ export const PrivacyPage = () => {
 
 export const TermsPage = () => {
     useMeta(
-        'Terms & Conditions - Mallu Chat',
-        'Read Mallu Chat terms and conditions, legal intermediary classification, user responsibilities, and platform rules.',
-        '/terms'
+        'Terms of Service | MalluChat',
+        'Read MalluChat terms of service, intermediary classification, user responsibilities, and community conduct guidelines.',
+        '/terms/'
     );
 
     return (
@@ -220,9 +222,9 @@ export const TermsPage = () => {
 
 export const AUPPage = () => {
     useMeta(
-        'Acceptable Use Policy - Mallu Chat',
-        'Review acceptable use policies and community rules for Mallu Chat online chat platform.',
-        '/aup'
+        'Acceptable Use Policy | MalluChat',
+        'Review acceptable use policies and community safety rules for MalluChat online chat and WebRTC calling.',
+        '/aup/'
     );
 
     return (
@@ -254,9 +256,9 @@ export const AUPPage = () => {
 
 export const DisclaimerPage = () => {
     useMeta(
-        'Legal Disclaimer & Grievance Protocol - Mallu Chat',
-        'Legal disclaimer, intermediary status, and Grievance Officer details for Mallu Chat under IT Act 2000.',
-        '/disclaimer'
+        'Disclaimer & Grievance Officer | MalluChat',
+        'Legal disclaimer, intermediary status, and Grievance Officer contact details for MalluChat under IT Act 2000.',
+        '/disclaimer/'
     );
 
     return (
@@ -272,16 +274,19 @@ export const DisclaimerPage = () => {
                 <p>In accordance with the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, the name and contact details of the Grievance Officer are published below:</p>
 
                 <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1.5rem', borderRadius: '8px', border: '1px solid var(--primary)', marginTop: '1rem', marginBottom: '1rem' }}>
-                    <h4 style={{ color: 'var(--primary)', marginBottom: '1rem', fontSize: '1.1rem' }}>Grievance Officer Contact Details</h4>
+                    <h3 style={{ color: 'var(--primary)', marginBottom: '1rem', fontSize: '1.1rem' }}>Grievance Officer Contact Details</h3>
                     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, auto) 1fr', gap: '0.5rem', fontSize: '0.95rem' }}>
-                        <strong style={{ color: '#fff' }}>Name:</strong>
-                        <span>[Grievance Officer Name]</span>
+                        <strong style={{ color: '#fff' }}>Officer:</strong>
+                        <span>MalluChat Trust &amp; Safety Desk</span>
 
                         <strong style={{ color: '#fff' }}>Designation:</strong>
                         <span>Chief Grievance Officer</span>
 
                         <strong style={{ color: '#fff' }}>Email:</strong>
                         <a href="mailto:grievance@malluchat.live" style={{ color: 'var(--primary)', textDecoration: 'none' }}>grievance@malluchat.live</a>
+
+                        <strong style={{ color: '#fff' }}>Support Desk:</strong>
+                        <a href="mailto:teamtwingle@gmail.com" style={{ color: 'var(--primary)', textDecoration: 'none' }}>teamtwingle@gmail.com</a>
 
                         <strong style={{ color: '#fff' }}>Jurisdiction:</strong>
                         <span>Republic of India</span>

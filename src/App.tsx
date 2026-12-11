@@ -3869,10 +3869,10 @@ Thank you!`
         </div>
       )}
       {/* Left Sidebar (Desktop/Tablet) */}
-      <div className="sidebar-left glass">
+      <aside className="sidebar-left glass" aria-label="Primary Chat Navigation">
         <div className="sidebar-header">
           <MalluLogo size={36} />
-          <h2>MalluChat</h2>
+          <span className="sidebar-brand-name">MalluChat</span>
         </div>
 
         <nav className="desktop-nav">
@@ -3923,7 +3923,7 @@ Thank you!`
               : (status === 'connected' ? 'Secure Connect' : 'Waiting...')}
           </div>
         </div>
-      </div>
+      </aside>
 
       <div className="chat-main-container">
 
@@ -4635,22 +4635,22 @@ Thank you!`
 
         <div className="chat-screen">
           {/* Header */}
-          <div className="chat-header">
+          <header className="chat-header">
             <div className="header-user-info">
               <div className="avatar">
                 <MalluLogo size={32} />
               </div>
               <div style={{ marginLeft: '6px' }}>
                 {viewMode === 'private' ? (
-                  <div style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--primary)' }}>
+                  <h1 className="chat-header-title" style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--primary)' }}>
                     {remoteUsername}
-                  </div>
+                  </h1>
                 ) : (
-                  <div style={{ fontWeight: 600 }}>
+                  <h1 className="chat-header-title" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
                     {viewMode === 'public'
-                      ? 'Mallu Public Chat'
-                      : 'Nearby Users'}
-                  </div>
+                      ? 'Mallu Chat — Public Lobby'
+                      : 'Mallu Chat — Nearby Users'}
+                  </h1>
                 )}
                 <div className="header-status">
                   <span className="status-dot"></span>
@@ -4692,7 +4692,7 @@ Thank you!`
                 </button>
               )}
             </div>
-          </div>
+          </header>
 
           {/* Random Calling View */}
           {viewMode === 'random' && (
@@ -4856,11 +4856,37 @@ Thank you!`
           {/* Chat Messages */}
           {(viewMode === 'public' || status === 'connected') && (
             <div ref={chatContainerRef} className="chat-messages" onScroll={handleChatScroll} style={{ paddingBottom: '10px' }}>
-              <div className="system-message">
-                {viewMode === 'public'
-                  ? 'Welcome to Mallu Public Chat. Anyone can see messages here.'
-                  : 'Secure Connection Established. Messages are direct and not stored anywhere.'}
-              </div>
+              {viewMode === 'public' ? (
+                <section className="chat-welcome-guide" aria-label="About MalluChat">
+                  <div className="chat-welcome-top">
+                    <h2 className="chat-welcome-heading">Online Malayalam Chat &amp; Video Calling</h2>
+                    <p className="chat-welcome-desc">
+                      Connect with Malayalam speakers across Kerala and worldwide for public chat, 1-on-1 peer-to-peer private messaging, voice notes, photo sharing, and WebRTC calls with zero signup.
+                    </p>
+                  </div>
+                  <details className="chat-welcome-faq">
+                    <summary>Quick Guide &amp; FAQs</summary>
+                    <div className="chat-welcome-faq-body">
+                      <p><strong>How does it work without registration?</strong> Pick any display name to chat publicly, or share your 6-character code in Private Space.</p>
+                      <p><strong>Are private chats stored?</strong> Private 1-on-1 messages and WebRTC calls connect peer-to-peer and are kept only in local browser storage for 24 hours.</p>
+                      <p><strong>Supported media:</strong> Send text, voice messages, photos, GIFs, and start WebRTC voice or video calls.</p>
+                    </div>
+                  </details>
+                  <nav className="chat-guide-links" aria-label="Guides and Policies">
+                    <a href="/mallu-chat-online/">Guide</a>
+                    <a href="/mallu-chat-rooms/">Chat Rooms</a>
+                    <a href="/mallu-stranger-chat/">Stranger Chat</a>
+                    <a href="/mallu-video-call/">Video Call</a>
+                    <a href="/privacy/">Privacy</a>
+                    <a href="/terms/">Terms</a>
+                    <a href="/payment-help/">Payment Help</a>
+                  </nav>
+                </section>
+              ) : (
+                <div className="system-message">
+                  Secure Connection Established. Messages are direct and not stored anywhere.
+                </div>
+              )}
 
               {(viewMode === 'private' ? messages : publicMessages).map((msg, idx) => {
                 if (viewMode === 'public' && !isPublicChatMessage(msg)) return null;
@@ -5216,39 +5242,31 @@ Thank you!`
       </div>
 
       {/* Right Sidebar (Desktop only) */}
-      <div className="sidebar-right glass">
+      <aside className="sidebar-right glass" aria-label="Room Information and Guides">
         <div className="sidebar-header">
           <h2 style={{ fontSize: '1.1rem' }}>Room Info</h2>
         </div>
         <div style={{ padding: '1.5rem', color: 'var(--text-muted)' }}>
           <p>You are currently in <strong>{viewMode === 'public' ? 'World Chat' : viewMode === 'random' ? 'Nearby Users' : 'Private Space'}</strong>.</p>
 
-          <div style={{ marginTop: '1.5rem', fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.2rem' }}>Popular SEO Topics</div>
-            <a href="/mallu-stranger-chat-website" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Mallu Stranger Chat Website</a>
-            <a href="/mallu-chatting-website" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Mallu Chatting Website</a>
-            <a href="/mallu-random-chatting-website" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Mallu Random Chatting Website</a>
-            <a href="/mallu-strangers-chat" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Mallu Strangers Chat</a>
-            <a href="/mallu-chat-live" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Mallu Chat Live</a>
-            <a href="/malayalam-chatting-website" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Malayalam Chatting Website</a>
-            <a href="/mallu-random-video-call" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Mallu Random Video Call</a>
-            <a href="/mallu-free-video-call" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Mallu Free Video Call</a>
-            <a href="/malayalam-chat-online" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Malayalam Chat Online</a>
-            <a href="/mallu-chatting-app" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Mallu Chat App</a>
-            <a href="/mallu-telegram-chatting" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Mallu Telegram Chatting</a>
-            <a href="/telegram-alternative-group-chat" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Telegram Alternative Chat</a>
-          </div>
+          <nav aria-label="Community Guides" style={{ marginTop: '1.5rem', fontSize: '0.84rem', display: 'flex', flexDirection: 'column', gap: '0.55rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.2rem' }}>Guides &amp; Features</div>
+            <a href="/mallu-chat-online/" className="sidebar-guide-link">Mallu Chat Online Guide</a>
+            <a href="/mallu-chat-rooms/" className="sidebar-guide-link">Kerala Chat Rooms</a>
+            <a href="/mallu-stranger-chat/" className="sidebar-guide-link">1-on-1 Stranger Chat</a>
+            <a href="/mallu-video-call/" className="sidebar-guide-link">WebRTC Video Calling</a>
+          </nav>
 
-          <div style={{ marginTop: '1rem', fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.2rem' }}>Legal & Policies</div>
-            <a href="/terms" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Terms & Conditions</a>
-            <a href="/privacy" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Privacy Policy</a>
-            <a href="/aup" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Acceptable Use Policy</a>
-            <a href="/disclaimer" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Disclaimer</a>
-            <a href="/payment-help/" target="_blank" style={{ color: 'var(--text-muted)', textDecoration: 'none' }} onMouseEnter={(e) => e.currentTarget.style.color = 'var(--primary)'} onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-muted)'}>Payment Help &amp; Support</a>
-          </div>
+          <nav aria-label="Legal and Support" style={{ marginTop: '1rem', fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
+            <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.2rem' }}>Legal &amp; Support</div>
+            <a href="/terms/" className="sidebar-guide-link">Terms &amp; Conditions</a>
+            <a href="/privacy/" className="sidebar-guide-link">Privacy Policy</a>
+            <a href="/aup/" className="sidebar-guide-link">Acceptable Use Policy</a>
+            <a href="/disclaimer/" className="sidebar-guide-link">Disclaimer</a>
+            <a href="/payment-help/" className="sidebar-guide-link">Payment Help &amp; Support</a>
+          </nav>
         </div>
-      </div>
+      </aside>
 
       <GifPickerModal
         isOpen={showGifPicker}

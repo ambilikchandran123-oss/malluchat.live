@@ -20,6 +20,10 @@ export const PaymentHelpPage = () => {
         'MalluChat Payment Help & Customer Support. Claim your payment by uploading your payment screenshot on twingle.online (recommended), get manual verification via teamtwingle@gmail.com, or redeem calling tokens.'
       );
     }
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) {
+      canonical.setAttribute('href', 'https://malluchat.live/payment-help/');
+    }
   }, []);
 
   const handleCopySupportEmail = () => {
