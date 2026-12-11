@@ -3557,87 +3557,41 @@ body {
   color: var(--primary);
 }
 
-.chat-welcome-guide {
-  align-self: stretch;
-  margin-bottom: 0.65rem;
-  padding: 0.85rem 1rem;
+.mobile-guides-btn {
+  display: inline-flex;
+}
+
+@media (min-width: 1024px) {
+  .mobile-guides-btn {
+    display: none;
+  }
+}
+
+.mobile-guides-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  min-width: 195px;
+  padding: 0.6rem;
   border-radius: 14px;
   border: 1px solid var(--panel-border);
-  background: rgba(25, 28, 36, 0.55);
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.25rem;
+  z-index: 300;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
 }
 
-.light-mode .chat-welcome-guide {
-  background: rgba(255, 255, 255, 0.85);
-}
-
-.chat-welcome-heading {
-  margin: 0 0 0.2rem;
-  font-size: 0.92rem;
-  font-weight: 700;
-  color: var(--primary);
-}
-
-.chat-welcome-desc {
-  margin: 0;
-  font-size: 0.8rem;
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-
-.chat-welcome-faq {
-  font-size: 0.78rem;
+.mobile-guides-dropdown a {
   color: var(--text-main);
-  border-top: 1px solid var(--panel-border);
-  padding-top: 0.45rem;
-}
-
-.chat-welcome-faq summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--text-main);
-  padding: 0.25rem 0;
-  user-select: none;
-}
-
-.chat-welcome-faq summary:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.chat-welcome-faq-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-top: 0.45rem;
-  color: var(--text-muted);
-  line-height: 1.45;
-}
-
-.chat-welcome-faq-body p {
-  margin: 0;
-}
-
-.chat-guide-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.65rem;
-  padding-top: 0.4rem;
-  border-top: 1px solid var(--panel-border);
-  font-size: 0.75rem;
-}
-
-.chat-guide-links a {
-  color: var(--primary);
   text-decoration: none;
-  font-weight: 500;
-  padding: 0.15rem 0.2rem;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
 }
 
-.chat-guide-links a:hover,
-.chat-guide-links a:focus-visible {
-  text-decoration: underline;
+.mobile-guides-dropdown a:hover,
+.mobile-guides-dropdown a:focus-visible {
+  background: rgba(74, 222, 128, 0.14);
+  color: var(--primary);
 }

@@ -494,6 +494,7 @@ export default function App() {
   const [enlargedGifUrl, setEnlargedGifUrl] = useState<string | null>(null);
   const [enlargedFallbackUrl, setEnlargedFallbackUrl] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState<boolean>(false);
+  const [showMobileInfo, setShowMobileInfo] = useState<boolean>(false);
 
   // Reply State
   const [replyingTo, setReplyingTo] = useState<any | null>(null);
@@ -2327,18 +2328,19 @@ Thank you!`
     };
   }, []);
 
-  const scrollToBottom = (force: boolean = false) => {
+  const scrollToBottom = (force: boolean = false, instant: boolean = false) => {
     if (force) {
       isNearBottomRef.current = true;
       setUnreadCount(0);
       setShowScrollBottomBtn(false);
     }
+    const behavior: ScrollBehavior = instant ? 'auto' : 'smooth';
     const container = chatContainerRef.current;
     if (container) {
-      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+      container.scrollTo({ top: container.scrollHeight, behavior });
     } else {
       const targetRef = viewMode === 'public' ? publicMessagesEndRef : messagesEndRef;
-      targetRef.current?.scrollIntoView({ behavior: 'smooth' });
+      targetRef.current?.scrollIntoView({ behavior });
     }
   };
 
@@ -2394,8 +2396,8 @@ Thank you!`
     prevMessagesLenRef.current = messages.length;
     prevPublicMessagesLenRef.current = publicMessages.length;
     const timer = setTimeout(() => {
-      scrollToBottom(true);
-    }, 100);
+      scrollToBottom(true, true);
+    }, 60);
     return () => clearTimeout(timer);
   }, [viewMode, status]);
 
@@ -4662,7 +4664,7 @@ Thank you!`
                 </div>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', position: 'relative' }}>
               {viewMode !== 'private' && (
                 <button
                   className={`requests-header-btn ${incomingRequests.length > 0 ? 'has-requests' : ''}`}
@@ -4675,6 +4677,29 @@ Thank you!`
                     <span className="requests-badge-pill">{incomingRequests.length}</span>
                   )}
                 </button>
+              )}
+              <button
+                type="button"
+                className="icon-btn mobile-guides-btn"
+                onClick={() => setShowMobileInfo(prev => !prev)}
+                title="Guides & Support"
+                aria-label="Guides and Support"
+                aria-expanded={showMobileInfo}
+              >
+                <HelpCircle size={19} aria-hidden="true" />
+              </button>
+              {showMobileInfo && (
+                <nav className="mobile-guides-dropdown glass" aria-label="Guides and Policies">
+                  <a href="/mallu-chat-online/">Mallu Chat Guide</a>
+                  <a href="/mallu-chat-rooms/">Kerala Chat Rooms</a>
+                  <a href="/mallu-stranger-chat/">Stranger Chat</a>
+                  <a href="/mallu-video-call/">WebRTC Video Call</a>
+                  <a href="/privacy/">Privacy Policy</a>
+                  <a href="/terms/">Terms of Service</a>
+                  <a href="/aup/">Acceptable Use</a>
+                  <a href="/disclaimer/">Disclaimer</a>
+                  <a href="/payment-help/">Payment Help</a>
+                </nav>
               )}
               {viewMode === 'private' && status === 'connected' && (
                 <>
@@ -4856,37 +4881,11 @@ Thank you!`
           {/* Chat Messages */}
           {(viewMode === 'public' || status === 'connected') && (
             <div ref={chatContainerRef} className="chat-messages" onScroll={handleChatScroll} style={{ paddingBottom: '10px' }}>
-              {viewMode === 'public' ? (
-                <section className="chat-welcome-guide" aria-label="About MalluChat">
-                  <div className="chat-welcome-top">
-                    <h2 className="chat-welcome-heading">Online Malayalam Chat &amp; Video Calling</h2>
-                    <p className="chat-welcome-desc">
-                      Connect with Malayalam speakers across Kerala and worldwide for public chat, 1-on-1 peer-to-peer private messaging, voice notes, photo sharing, and WebRTC calls with zero signup.
-                    </p>
-                  </div>
-                  <details className="chat-welcome-faq">
-                    <summary>Quick Guide &amp; FAQs</summary>
-                    <div className="chat-welcome-faq-body">
-                      <p><strong>How does it work without registration?</strong> Pick any display name to chat publicly, or share your 6-character code in Private Space.</p>
-                      <p><strong>Are private chats stored?</strong> Private 1-on-1 messages and WebRTC calls connect peer-to-peer and are kept only in local browser storage for 24 hours.</p>
-                      <p><strong>Supported media:</strong> Send text, voice messages, photos, GIFs, and start WebRTC voice or video calls.</p>
-                    </div>
-                  </details>
-                  <nav className="chat-guide-links" aria-label="Guides and Policies">
-                    <a href="/mallu-chat-online/">Guide</a>
-                    <a href="/mallu-chat-rooms/">Chat Rooms</a>
-                    <a href="/mallu-stranger-chat/">Stranger Chat</a>
-                    <a href="/mallu-video-call/">Video Call</a>
-                    <a href="/privacy/">Privacy</a>
-                    <a href="/terms/">Terms</a>
-                    <a href="/payment-help/">Payment Help</a>
-                  </nav>
-                </section>
-              ) : (
-                <div className="system-message">
-                  Secure Connection Established. Messages are direct and not stored anywhere.
-                </div>
-              )}
+              <div className="system-message">
+                {viewMode === 'public'
+                  ? 'Welcome to Mallu Public Chat. Anyone can see messages here.'
+                  : 'Secure Connection Established. Messages are direct and not stored anywhere.'}
+              </div>
 
               {(viewMode === 'private' ? messages : publicMessages).map((msg, idx) => {
                 if (viewMode === 'public' && !isPublicChatMessage(msg)) return null;
