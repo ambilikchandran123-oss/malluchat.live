@@ -4650,8 +4650,8 @@ Thank you!`
                 ) : (
                   <h1 className="chat-header-title" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
                     {viewMode === 'public'
-                      ? 'Mallu Chat — Public Lobby'
-                      : 'Mallu Chat — Nearby Users'}
+                      ? 'Public Chat'
+                      : 'Nearby Users'}
                   </h1>
                 )}
                 <div className="header-status">
