@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" sizes="any" />
-  <link rel="icon" type="image/png" href="/icon.png" sizes="192x192" />
+  <link rel="icon" type="image/png" href="/icon.png" sizes="1024x1024" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://ntfy.sh" />
@@ -22,10 +22,10 @@
   <link rel="manifest" href="/manifest.json" />
 
   <!-- Primary Meta Tags -->
-  <title>Mallu Chat — Online Malayalam Chat Rooms, Stranger Chat &amp; Video Calls | MalluChat</title>
+  <title>Mallu Chat — Free Malayalam Chat Rooms Online | MalluChat</title>
   <link rel="canonical" href="https://malluchat.live/" />
   <meta name="description"
-    content="Join MalluChat for free anonymous Mallu chat online. Connect with Malayalam speakers across Kerala and worldwide via public chat rooms, 1-on-1 encrypted private chat, voice notes, and peer-to-peer WebRTC video calls without registration." />
+    content="Join Mallu Chat free online with zero signup. Chat with Malayalam speakers across Kerala and worldwide in public rooms, private 1-on-1 chat &amp; video calls." />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta name="author" content="MalluChat" />
 
@@ -33,25 +33,79 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://malluchat.live/" />
   <meta property="og:site_name" content="MalluChat" />
-  <meta property="og:title" content="Mallu Chat — Online Malayalam Chat Rooms &amp; Stranger Chat | MalluChat" />
+  <meta property="og:title" content="Mallu Chat — Free Malayalam Chat Rooms Online | MalluChat" />
   <meta property="og:description"
-    content="Anonymous Malayalam chat rooms, 1-on-1 encrypted stranger messaging, voice notes, photos, and WebRTC video calls with zero sign-up required." />
+    content="Join Mallu Chat free online with zero signup. Chat with Malayalam speakers across Kerala and worldwide in public rooms, private 1-on-1 chat &amp; video calls." />
   <meta property="og:image" content="https://malluchat.live/icon.png" />
-  <meta property="og:locale" content="en_US" />
+  <meta property="og:image:width" content="1024" />
+  <meta property="og:image:height" content="1024" />
+  <meta property="og:image:alt" content="MalluChat — Free Malayalam Chat Rooms Online" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:locale:alternate" content="ml_IN" />
 
   <!-- Twitter -->
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:url" content="https://malluchat.live/" />
-  <meta name="twitter:title" content="Mallu Chat — Online Malayalam Chat Rooms &amp; Stranger Chat | MalluChat" />
+  <meta name="twitter:title" content="Mallu Chat — Free Malayalam Chat Rooms Online | MalluChat" />
   <meta name="twitter:description"
-    content="Anonymous Malayalam chat rooms, 1-on-1 encrypted stranger messaging, voice notes, photos, and WebRTC video calls with zero sign-up required." />
+    content="Join Mallu Chat free online with zero signup. Chat with Malayalam speakers across Kerala and worldwide in public rooms, private 1-on-1 chat &amp; video calls." />
   <meta name="twitter:image" content="https://malluchat.live/icon.png" />
+  <meta name="twitter:image:alt" content="MalluChat — Free Malayalam Chat Rooms Online" />
 
   <!-- Structured Data (JSON-LD) -->
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://malluchat.live/#organization",
+        "name": "MalluChat",
+        "alternateName": "Mallu Chat",
+        "url": "https://malluchat.live/",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://malluchat.live/icon.png",
+          "width": 1024,
+          "height": 1024
+        },
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "customer support",
+          "email": "teamtwingle@gmail.com",
+          "url": "https://malluchat.live/payment-help/"
+        }
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://malluchat.live/#website",
+        "url": "https://malluchat.live/",
+        "name": "MalluChat",
+        "alternateName": "Mallu Chat",
+        "description": "Free online Malayalam chat rooms, private peer-to-peer messaging, and WebRTC video calls.",
+        "publisher": {
+          "@id": "https://malluchat.live/#organization"
+        },
+        "inLanguage": ["en", "ml"]
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://malluchat.live/#webpage",
+        "url": "https://malluchat.live/",
+        "name": "Mallu Chat — Free Malayalam Chat Rooms Online | MalluChat",
+        "description": "Join Mallu Chat free online with zero signup. Chat with Malayalam speakers across Kerala and worldwide in public rooms, private 1-on-1 chat & video calls.",
+        "isPartOf": {
+          "@id": "https://malluchat.live/#website"
+        },
+        "about": {
+          "@id": "https://malluchat.live/#webapp"
+        },
+        "primaryImageOfPage": {
+          "@type": "ImageObject",
+          "url": "https://malluchat.live/icon.png"
+        },
+        "inLanguage": ["en", "ml"]
+      },
       {
         "@type": "WebApplication",
         "@id": "https://malluchat.live/#webapp",
@@ -60,38 +114,27 @@
         "url": "https://malluchat.live/",
         "applicationCategory": "SocialNetworkingApplication",
         "operatingSystem": "Web, Android, iOS",
+        "browserRequirements": "Requires JavaScript. Works on modern Chrome, Safari, Firefox, and Edge browsers.",
+        "isAccessibleForFree": true,
         "inLanguage": ["en", "ml"],
+        "publisher": {
+          "@id": "https://malluchat.live/#organization"
+        },
+        "softwareHelp": {
+          "@type": "CreativeWork",
+          "url": "https://malluchat.live/mallu-chat-online/"
+        },
         "description": "Web-based Malayalam chat room and peer-to-peer WebRTC communication app enabling anonymous public discussions, 1-on-1 encrypted private chat, voice notes, photo sharing, and video calling without phone number registration.",
         "featureList": [
-          "Anonymous public Malayalam chat lobby without account signup",
+          "Anonymous public Malayalam chat rooms without account signup",
           "Private 1-on-1 peer-to-peer WebRTC messaging via room code or invite",
-          "Voice messages, photos, and GIF sharing",
+          "Browser-recorded voice messages, photos, and GIF sharing",
           "Peer-to-peer WebRTC voice and video calls"
         ],
         "offers": {
           "@type": "Offer",
           "price": "0",
           "priceCurrency": "INR"
-        }
-      },
-      {
-        "@type": "WebSite",
-        "@id": "https://malluchat.live/#website",
-        "url": "https://malluchat.live/",
-        "name": "MalluChat",
-        "description": "Free online Malayalam chat rooms, private peer-to-peer messaging, and WebRTC video calls.",
-        "inLanguage": ["en", "ml"]
-      },
-      {
-        "@type": "Organization",
-        "@id": "https://malluchat.live/#organization",
-        "name": "MalluChat",
-        "url": "https://malluchat.live/",
-        "logo": {
-          "@type": "ImageObject",
-          "url": "https://malluchat.live/icon.png",
-          "width": 512,
-          "height": 512
         }
       }
     ]
@@ -173,7 +216,7 @@
       <header>
         <h1>Public Chat</h1>
         <p>
-          Anonymous Malayalam public chat rooms, 1-on-1 encrypted private messaging, voice notes, photo sharing, and WebRTC video calling directly in your browser.
+          Welcome to <strong>MalluChat</strong> — a free anonymous <strong>Mallu Chat</strong> platform for Malayalam and Manglish speakers across Kerala and worldwide. Join public chat rooms, connect 1-on-1 in encrypted private chat, share voice notes and photos, or start WebRTC video calls without registration.
         </p>
       </header>
       <footer>

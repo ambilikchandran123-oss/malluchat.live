@@ -1,14 +1,14 @@
 # MalluChat
 
-> MalluChat (https://malluchat.live/) is an anonymous browser-based Malayalam chat platform supporting public chat rooms, 1-on-1 peer-to-peer encrypted messaging, voice messages, photo sharing, and WebRTC video calls without account registration or phone number verification.
+> MalluChat (https://malluchat.live/) is an anonymous browser-based Mallu Chat and Malayalam chat platform supporting public chat rooms, 1-on-1 peer-to-peer encrypted messaging, voice messages, photo sharing, and WebRTC video calls without account registration or phone number verification.
 
 ## Core Pages
 
-- [Mallu Chat (App & Public Lobby)](https://malluchat.live/): Live Malayalam public chat lobby, peer-to-peer private spaces, voice notes, photos, and WebRTC video calls.
-- [Mallu Chat Online Guide](https://malluchat.live/mallu-chat-online/): Complete overview of features, mobile PWA support, and getting started without registration.
-- [Malayalam Chat Rooms Guide](https://malluchat.live/mallu-chat-rooms/): Guide to regional Kerala and NRI community discussions in public rooms.
-- [1-on-1 Malayalam Stranger Chat](https://malluchat.live/mallu-stranger-chat/): How private room codes, invite requests, and peer-to-peer encrypted chats work.
-- [WebRTC Video & Voice Calling](https://malluchat.live/mallu-video-call/): Direct peer-to-peer audio and video calling across Android, iOS, and desktop browsers.
+- [Mallu Chat — Free Malayalam Chat Rooms Online](https://malluchat.live/): Live Malayalam public chat, Nearby Users discovery, peer-to-peer Private Space messaging, voice notes, photos, and WebRTC video calls.
+- [Mallu Chat Online — Free Malayalam Chatting Site](https://malluchat.live/mallu-chat-online/): Complete overview of features, mobile PWA support, Malayalam/Manglish input, and getting started without registration.
+- [Mallu Chat Rooms — Free Malayalam & Kerala Chat](https://malluchat.live/mallu-chat-rooms/): Guide to regional Kerala and Gulf NRI community discussions in public rooms.
+- [Mallu Stranger Chat — Private 1-on-1 Random Chat](https://malluchat.live/mallu-stranger-chat/): How private room codes, invite requests, and peer-to-peer encrypted chats work.
+- [Mallu Video Call — Free Malayalam Voice & Video](https://malluchat.live/mallu-video-call/): Direct peer-to-peer audio and video calling across Android, iOS, and desktop browsers.
 
 ## Legal & Support
 

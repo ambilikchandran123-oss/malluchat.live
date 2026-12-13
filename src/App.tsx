@@ -4005,7 +4005,7 @@ Thank you!`
                 Start Chatting
               </button>
               <p style={{ marginTop: '1.2rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                By continuing, you agree to our <br /><a href="terms" target="_blank" style={{ color: 'var(--primary)', textDecoration: 'none' }}>Terms & Conditions</a> and <a href="privacy" target="_blank" style={{ color: 'var(--primary)', textDecoration: 'none' }}>Privacy Policy</a>.
+                By continuing, you agree to our <br /><a href="/terms/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'none' }}>Terms & Conditions</a> and <a href="/privacy/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'none' }}>Privacy Policy</a>.
               </p>
             </div>
           </div>
@@ -4688,19 +4688,23 @@ Thank you!`
               >
                 <HelpCircle size={19} aria-hidden="true" />
               </button>
-              {showMobileInfo && (
-                <nav className="mobile-guides-dropdown glass" aria-label="Guides and Policies">
-                  <a href="/mallu-chat-online/">Mallu Chat Guide</a>
-                  <a href="/mallu-chat-rooms/">Kerala Chat Rooms</a>
-                  <a href="/mallu-stranger-chat/">Stranger Chat</a>
-                  <a href="/mallu-video-call/">WebRTC Video Call</a>
-                  <a href="/privacy/">Privacy Policy</a>
-                  <a href="/terms/">Terms of Service</a>
-                  <a href="/aup/">Acceptable Use</a>
-                  <a href="/disclaimer/">Disclaimer</a>
-                  <a href="/payment-help/">Payment Help</a>
-                </nav>
-              )}
+              <nav
+                className="mobile-guides-dropdown glass"
+                aria-label="Guides and Policies"
+                hidden={!showMobileInfo}
+                aria-hidden={!showMobileInfo}
+                style={showMobileInfo ? undefined : { display: 'none' }}
+              >
+                <a href="/mallu-chat-online/">Mallu Chat Guide</a>
+                <a href="/mallu-chat-rooms/">Kerala Chat Rooms</a>
+                <a href="/mallu-stranger-chat/">Stranger Chat</a>
+                <a href="/mallu-video-call/">WebRTC Video Call</a>
+                <a href="/privacy/">Privacy Policy</a>
+                <a href="/terms/">Terms of Service</a>
+                <a href="/aup/">Acceptable Use</a>
+                <a href="/disclaimer/">Disclaimer</a>
+                <a href="/payment-help/">Payment Help</a>
+              </nav>
               {viewMode === 'private' && status === 'connected' && (
                 <>
                   <button className={`icon-btn ${inCall ? 'active' : ''}`} onClick={() => initiateCall(true)} title="Secure Video Call">

@@ -1,19 +1,19 @@
 # MalluChat — Technical & Feature Overview
 
-> **MalluChat** (https://malluchat.live/) is an anonymous web-based **Mallu Chat** and **Malayalam Chat** application connecting Malayalam speakers across Kerala (Kochi, Thiruvananthapuram, Kozhikode, Thrissur) and worldwide NRI communities through browser-native public lobbies and peer-to-peer WebRTC communication.
+> **MalluChat** (https://malluchat.live/) is an anonymous web-based **Mallu Chat** and **Malayalam Chat** application connecting Malayalam speakers across Kerala (Kochi, Thiruvananthapuram, Kozhikode, Thrissur, Malappuram, Kannur) and worldwide NRI communities through browser-native public chat rooms and peer-to-peer WebRTC communication.
 
 ## Core Architecture & Features
 
-- **No Mandatory Signup:** Users pick any display nickname to enter the public chat room immediately, with no phone number OTP, email verification, or password required for basic text, photo, GIF, and voice messaging.
+- **No Mandatory Signup:** Users pick any display nickname to enter Public Chat immediately, with no phone number OTP, email verification, or password required for text, photo, GIF, and voice messaging.
 - **Peer-to-Peer Private Chat (`https://malluchat.live/mallu-stranger-chat/`):** Direct 1-on-1 WebRTC DataChannel connections allow private text, photos, GIFs, and voice messages to travel directly between participants' browsers using invite requests or 6-character room codes.
 - **Voice Notes & Image Sharing:** Client-side compressed JPEG photos, animated GIFs, and browser-recorded voice notes work seamlessly across mobile and desktop browsers.
-- **WebRTC Video & Voice Calls (`https://malluchat.live/mallu-video-call/`):** Peer-to-peer audio and video calling built directly into mobile and desktop browsers without mandatory app installation.
+- **WebRTC Video & Voice Calls (`https://malluchat.live/mallu-video-call/`):** Peer-to-peer audio and video calling built directly into mobile and desktop browsers without external plugins.
 - **Mobile & PWA Support:** Installable web app (`manifest.json`) alongside downloadable Android APK support.
 
 ## Core Guides & Policy URLs
 
 - App Homepage: `https://malluchat.live/`
-- Mallu Chat Online Overview: `https://malluchat.live/mallu-chat-online/`
+- Mallu Chat Online Guide: `https://malluchat.live/mallu-chat-online/`
 - Kerala & Malayalam Chat Rooms: `https://malluchat.live/mallu-chat-rooms/`
 - 1-on-1 Stranger & Private Chat: `https://malluchat.live/mallu-stranger-chat/`
 - WebRTC Voice & Video Calling: `https://malluchat.live/mallu-video-call/`

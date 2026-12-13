@@ -1,0 +1,193 @@
+{
+  "mallu-chat-online": {
+    "path": "/mallu-chat-online/",
+    "title": "Mallu Chat Online — Free Malayalam Chatting Site | MalluChat",
+    "description": "Join Mallu Chat online free with no registration. Chat in Malayalam or Manglish with Kerala & NRI users via public rooms, 1-on-1 private chat, and video calls.",
+    "h1": "Mallu Chat Online — Free Malayalam Chatting Website",
+    "ctaTitle": "Start Anonymous Malayalam Chat",
+    "ctaDesc": "Choose any display nickname in your browser to join public chat or start direct 1-on-1 peer-to-peer private messaging.",
+    "ctaButton": "Open Live Mallu Chat →",
+    "sections": [
+      {
+        "title": "What Makes MalluChat Fast & Accessible",
+        "paragraphs": [
+          "MalluChat is a lightweight browser-first Mallu chat platform built for Malayalam speakers across Kerala (Kochi, Thiruvananthapuram, Kozhikode, Thrissur, Malappuram, Kannur) and worldwide Malayali NRI communities in the GCC, Europe, and North America.",
+          "Unlike legacy forums that require lengthy signups, phone OTPs, or heavy downloads, MalluChat opens straight into live conversations on Android, iOS, and desktop browsers."
+        ],
+        "bullets": [
+          "No Registration Friction: Enter public chat with any temporary display name—no phone number, email address, or password needed.",
+          "Malayalam & Manglish Friendly: Type naturally using Malayalam Unicode keyboards or phonetic Manglish script.",
+          "Rich Browser Messaging: Send text, browser-recorded voice notes, compressed photos, and animated GIFs without plugins.",
+          "Installable Web App (PWA): Add MalluChat to your mobile home screen from Chrome or Safari for app-like speed."
+        ]
+      },
+      {
+        "title": "Public Chat, Nearby Users & Private Space",
+        "paragraphs": [
+          "MalluChat keeps communication flexible with three modes inside one clean interface:"
+        ],
+        "bullets": [
+          "Public Chat (World Chat): A live community stream where Malayalis meet new friends and discuss cinema, campus life, travel, sports, and everyday topics.",
+          "Nearby Users: Discover active regional profiles and start direct one-on-one interactions.",
+          "Private Space: Direct peer-to-peer WebRTC sessions started via consent-based invite requests or 6-character room codes, including voice and video calls."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Can I use MalluChat in both Malayalam script and Manglish?",
+        "a": "Yes. You can type using standard Malayalam Unicode keyboards or Manglish (Malayalam phonetically written in English letters)."
+      },
+      {
+        "q": "Does MalluChat work on mobile without installing an app?",
+        "a": "Yes. Public chat, voice notes, photo sharing, private 1-on-1 messaging, and WebRTC calls run directly inside modern mobile browsers."
+      },
+      {
+        "q": "Do I need an account or phone number to start Mallu chat online?",
+        "a": "No. Pick any nickname in the browser to join public rooms or share a private room code immediately without email or phone OTP registration."
+      }
+    ]
+  },
+  "mallu-chat-rooms": {
+    "path": "/mallu-chat-rooms/",
+    "title": "Mallu Chat Rooms — Free Malayalam & Kerala Chat | MalluChat",
+    "description": "Enter live Mallu chat rooms free without signup. Meet Malayalam speakers from Kochi, Trivandrum, Kozhikode, Thrissur, and Gulf NRI communities in real time.",
+    "h1": "Malayalam Chat Rooms & Kerala Community Lobbies",
+    "ctaTitle": "Join Live Kerala & NRI Chat Rooms",
+    "ctaDesc": "Jump into real-time Malayalam group conversations right from your mobile or desktop browser with zero signup barriers.",
+    "ctaButton": "Enter Public Chat Room →",
+    "sections": [
+      {
+        "title": "Real-Time Group Conversations for Malayalis",
+        "paragraphs": [
+          "MalluChat public chat rooms bring together Malayalam speakers from all 14 Kerala districts—including Ernakulam (Kochi), Thiruvananthapuram, Kozhikode, Thrissur, Malappuram, Kannur, Palakkad, Kollam, and Kottayam—alongside Gulf NRI communities in Dubai, Abu Dhabi, Doha, Muscat, Riyadh, and Kuwait."
+        ],
+        "bullets": [
+          "Instant Room Entry: Choose an alias and join live group chat immediately with zero email approval delays.",
+          "Voice Notes & Media: Record crisp voice clips right in the browser, share compressed photos, and post animated GIFs.",
+          "Smooth Transition to 1-on-1 Chat: Tap any participant handle in Public Chat to send a consent-based Private Space request."
+        ]
+      },
+      {
+        "title": "Community Moderation & Anti-Spam Protection",
+        "paragraphs": [
+          "Automated spam filtering blocks link flooding, phone-number spam, and rapid-fire message bursts so public Malayalam chat rooms stay welcoming and readable. All participants must be 18+ and follow the MalluChat Acceptable Use Policy."
+        ],
+        "bullets": [
+          "Automated rate limiting and spam detection keep group streams clean.",
+          "Transient public history keeps rooms lightweight and fast on mobile connections.",
+          "Consent-first invites ensure private 1-on-1 conversations only open when both users accept."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How are Malayalam chat rooms kept clean from spam?",
+        "a": "Automated spam filtering blocks link or phone-number flooding and rapid message bursts, backed by community safety rules."
+      },
+      {
+        "q": "Are MalluChat public chat rooms free to join?",
+        "a": "Yes. Public room messaging, voice notes, photo sharing, GIFs, and consent-based 1-on-1 private chat invites are completely free."
+      },
+      {
+        "q": "Can I switch from a public chat room to a private 1-on-1 chat?",
+        "a": "Yes. Tap any user handle in Public Chat to send a private request; the peer-to-peer private chat opens once they accept."
+      }
+    ]
+  },
+  "mallu-stranger-chat": {
+    "path": "/mallu-stranger-chat/",
+    "title": "Mallu Stranger Chat — Private 1-on-1 Random Chat | MalluChat",
+    "description": "Start anonymous Mallu stranger chat 1-on-1 over peer-to-peer WebRTC. Connect via Nearby Users, public invite requests, or private 6-character room codes.",
+    "h1": "Mallu Stranger Chat — Private 1-on-1 Random Chat",
+    "ctaTitle": "Connect 1-on-1 in Private Space",
+    "ctaDesc": "Talk anonymously with Malayalam speakers via peer-to-peer WebRTC DataChannels, invite requests, or private 6-character room codes.",
+    "ctaButton": "Start 1-on-1 Stranger Chat →",
+    "sections": [
+      {
+        "title": "How Private 1-on-1 Stranger Chat Works",
+        "paragraphs": [
+          "When you switch from Public Chat to Private Space on MalluChat, messages route directly between browsers over WebRTC DataChannels with automatic reconnect resilience, typing indicators, and delivery/read ticks."
+        ],
+        "bullets": [
+          "Public Chat Invite: Tap a user handle in Public Chat to send a private request; the session opens only when they accept.",
+          "6-Character Room Code: Share your temporary Private Space code with someone directly to connect straight away.",
+          "Nearby Users Discovery: Browse active regional profiles and switch into direct 1-on-1 conversations.",
+          "Instant Exit Controls: Leave any private room in one tap, immediately ending the peer-to-peer link."
+        ]
+      },
+      {
+        "title": "Privacy & Zero Central Message Database",
+        "paragraphs": [
+          "Private peer-to-peer chats travel directly between participant browsers rather than sitting in a permanent server database, and local browser history prunes automatically after 24 hours."
+        ],
+        "bullets": [
+          "No permanent server-side chat logs for private WebRTC sessions.",
+          "Automatic 24-hour expiration of locally cached messages in your browser.",
+          "Zero email, phone number, or social login required to stay anonymous."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Are 1-on-1 stranger chat messages stored on servers?",
+        "a": "Private peer-to-peer messages travel directly between browsers over WebRTC DataChannels and are kept only temporarily in local browser storage for 24 hours."
+      },
+      {
+        "q": "Can someone enter my Private Space without permission?",
+        "a": "No. Private sessions require either accepting an invite request or entering your specific 6-character room code."
+      },
+      {
+        "q": "What happens if my mobile network briefly drops during private chat?",
+        "a": "MalluChat automatically attempts WebRTC peer reconnection and keeps your session intact until you choose to leave."
+      }
+    ]
+  },
+  "mallu-video-call": {
+    "path": "/mallu-video-call/",
+    "title": "Mallu Video Call — Free Malayalam Voice & Video | MalluChat",
+    "description": "Make peer-to-peer Mallu video and voice calls directly in your browser. Enjoy private 1-on-1 WebRTC audio/video calling and voice notes with zero plugins.",
+    "h1": "Mallu Video Call — Free Malayalam Voice & Video Calling",
+    "ctaTitle": "Browser-Native Malayalam Voice & Video Calls",
+    "ctaDesc": "Place direct 1-on-1 WebRTC audio and video calls or send instant voice notes right inside Chrome, Safari, and Firefox.",
+    "ctaButton": "Open MalluChat Video & Voice →",
+    "sections": [
+      {
+        "title": "Browser-Native WebRTC Calls & Voice Notes",
+        "paragraphs": [
+          "MalluChat uses native WebRTC media streams with STUN/TURN relay fallback so 1-on-1 voice and video calls work smoothly across mobile and desktop browsers without installing external desktop plugins."
+        ],
+        "bullets": [
+          "Direct 1-on-1 Calling Inside Private Space: Tap the phone or video icon once connected to start a live call with mute, camera flip, and video toggle controls.",
+          "Browser Voice Messages: Record clear audio notes from the microphone button with scrubbing progress bars and cross-browser playback.",
+          "Adaptive Mobile Controls: Responsive call dock controls work cleanly on Android, iPhone Safari, and desktop browsers."
+        ]
+      },
+      {
+        "title": "Camera & Microphone Troubleshooting Tips",
+        "paragraphs": [
+          "Always load https://malluchat.live/ over HTTPS and tap Allow when prompted for microphone or camera access. If your connection stalls when moving between Wi-Fi and mobile data, ICE renegotiation automatically works to restore audio and video."
+        ],
+        "bullets": [
+          "Confirm camera and microphone permissions are allowed for malluchat.live in browser settings.",
+          "Close other apps actively locking the camera hardware on mobile devices.",
+          "For optional calling token or verification questions, visit the Payment Help page."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "What browsers support WebRTC video calling on MalluChat?",
+        "a": "Modern Chrome, Safari, Firefox, and Edge browsers over HTTPS support peer-to-peer audio and video calling after granting camera and microphone permission."
+      },
+      {
+        "q": "Do I need to download an app to send voice notes or make calls?",
+        "a": "No. Voice messages and WebRTC 1-on-1 voice and video calls work directly in mobile and desktop browsers."
+      },
+      {
+        "q": "Can I switch between front and rear cameras during a video call?",
+        "a": "Yes. Supported mobile browsers include a camera-switch control right inside the active video call overlay."
+      }
+    ]
+  }
+}

@@ -13,11 +13,10 @@ const useMeta = (title: string, description: string, canonicalPath: string) => {
         };
 
         updateMeta('meta[name="description"]', description);
-        updateMeta('meta[name="title"]', title);
         updateMeta('meta[property="og:title"]', title);
         updateMeta('meta[property="og:description"]', description);
-        updateMeta('meta[property="twitter:title"]', title);
-        updateMeta('meta[property="twitter:description"]', description);
+        updateMeta('meta[name="twitter:title"]', title);
+        updateMeta('meta[name="twitter:description"]', description);
 
         const canonical = document.querySelector('link[rel="canonical"]');
         if (canonical) {
@@ -79,7 +78,7 @@ export const PrivacyPage = () => {
 
     return (
         <div style={containerStyle} className="glass">
-            <Header title="Privacy Policy" />
+            <Header title="Privacy Policy — MalluChat" />
 
             {/* Website Opening Section */}
             <div style={{
@@ -149,7 +148,7 @@ export const TermsPage = () => {
 
     return (
         <div style={containerStyle} className="glass">
-            <Header title="Terms and Conditions" />
+            <Header title="Terms of Service — MalluChat" />
 
             {/* Website Opening Section */}
             <div style={{
@@ -229,7 +228,7 @@ export const AUPPage = () => {
 
     return (
         <div style={containerStyle} className="glass">
-            <Header title="Acceptable Use Policy" />
+            <Header title="Acceptable Use Policy — MalluChat" />
             <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}><em>Effective Date: February 2026</em></p>
 
             <p style={{ marginBottom: '1.5rem', color: 'var(--text-muted)' }}>To ensure compliance with the Information Technology Act, 2000, and standard global regulations, use of the platform for the following activities is strictly prohibited.</p>
@@ -263,7 +262,7 @@ export const DisclaimerPage = () => {
 
     return (
         <div style={containerStyle} className="glass">
-            <Header title="Legal Disclaimer & Grievance Protocol" />
+            <Header title="Disclaimer & Grievance Officer — MalluChat" />
             <p style={{ color: 'var(--text-muted)', marginBottom: '2rem' }}><em>Effective Date: February 2026</em></p>
 
             <Section title="Neutral Technological Intermediary">

@@ -5,99 +5,37 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Canonical indexable routes (9 subpages + root '/')
+const seoPillarsPath = path.join(__dirname, 'src', 'seo-pillars.json');
+const seoPillars = JSON.parse(fs.readFileSync(seoPillarsPath, 'utf8'));
+
+function escapeHtml(value = '') {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Build canonical indexable routes (4 SEO pillars from shared JSON + 5 legal/support pages)
 const canonicalRoutes = {
-  'mallu-chat-online': {
-    title: 'Mallu Chat Online — Anonymous Malayalam Chat & Web App Guide | MalluChat',
-    description:
-      'Learn how to use MalluChat for online Malayalam chat across mobile and desktop browsers. Includes PWA tips, media sharing, and anonymous privacy features.',
-    h1: 'Mallu Chat Online — Complete User Guide',
-    intro:
-      '<strong>MalluChat</strong> is a lightweight browser-first platform built for Malayalam speakers across Kerala (Kochi, Thiruvananthapuram, Kozhikode, Thrissur) and worldwide Malayali communities.',
-    bullets: [
-      'No Registration Friction: Start chatting publicly by choosing any temporary display name.',
-      'Rich Browser Messaging: Send text, voice messages, compressed photos, and animated GIFs.',
-      'Installable Web App (PWA): Add MalluChat to your mobile home screen directly from Chrome or Safari.',
-    ],
-    faqs: [
-      {
-        q: 'Can I use MalluChat in both Malayalam script and Manglish?',
-        a: 'Yes. You can type using standard Malayalam Unicode keyboards or Manglish (Malayalam phonetically written in English letters).',
-      },
-      {
-        q: 'Does MalluChat work on mobile without installing an app?',
-        a: 'Yes. All text chat, voice notes, photo sharing, and WebRTC calls run directly inside modern mobile browsers.',
-      },
-    ],
-  },
-  'mallu-chat-rooms': {
-    title: 'Malayalam Chat Rooms — Live Kerala & NRI Community Lobbies | MalluChat',
-    description:
-      'Join active Malayalam chat rooms on MalluChat to connect with Kerala locals and Gulf NRIs in real-time group conversations without account signups.',
-    h1: 'Malayalam Chat Rooms & Community Lobbies',
-    intro:
-      'Public chat rooms bring together Malayalam speakers from all 14 Kerala districts—including Ernakulam (Kochi), Thiruvananthapuram, Kozhikode, Thrissur, Malappuram, and Kannur—alongside Gulf NRI communities.',
-    bullets: [
-      'Instant Entry: Pick an alias and join live discussions right away without approval delays.',
-      'Voice Notes & Media: Share browser-recorded voice clips, compressed photos, and GIFs.',
-      'Seamless Move to Private Chat: Tap any participant handle in public chat to send a 1-on-1 request.',
-    ],
-    faqs: [
-      {
-        q: 'How are Malayalam chat rooms kept clean from spam?',
-        a: 'Automated spam filtering blocks link/phone flooding and rapid spam bursts, backed by clear community safety rules.',
-      },
-    ],
-  },
-  'mallu-stranger-chat': {
-    title: 'Mallu Stranger Chat — Encrypted 1-on-1 Peer-to-Peer Messaging | MalluChat',
-    description:
-      'Connect 1-on-1 with Malayalam speakers using invite requests or 6-character room codes. Private chats run peer-to-peer over WebRTC DataChannels.',
-    h1: '1-on-1 Anonymous Malayalam Stranger Chat',
-    intro:
-      'When you switch to Private Space on <strong>MalluChat</strong>, messages route over direct peer-to-peer WebRTC DataChannels with automatic reconnect resilience and delivery/read indicators.',
-    bullets: [
-      'Public Lobby Invite: Tap a user handle in World Chat to send a consent-based private request.',
-      '6-Character Room Code: Share your Private Space code directly with a friend to connect.',
-      'Zero Central Message Database: Private messages prune automatically from local browser storage after 24 hours.',
-    ],
-    faqs: [
-      {
-        q: 'Are 1-on-1 stranger chat messages stored on servers?',
-        a: 'Private peer-to-peer messages travel directly between browsers and are kept only temporarily in local browser storage for 24 hours.',
-      },
-    ],
-  },
-  'mallu-video-call': {
-    title: 'Mallu Video Call — Peer-to-Peer Malayalam Voice & Video Calling Guide | MalluChat',
-    description:
-      'Learn how WebRTC voice notes and 1-on-1 video calls work on MalluChat directly inside Chrome, Safari, and Firefox without third-party plugins.',
-    h1: 'Peer-to-Peer Malayalam Voice & Video Calling',
-    intro:
-      'MalluChat uses native WebRTC media streams alongside TURN/STUN relay fallback so 1-on-1 voice and video calls work directly inside desktop and mobile browsers without browser plugins.',
-    bullets: [
-      'Direct 1-on-1 Calling Inside Private Chat with mute, camera flip, and camera toggle controls.',
-      'Browser Voice Messages with scrubbing progress bar and cross-browser playback.',
-      'Optional premium match filters with transparent Payment Help support.',
-    ],
-    faqs: [
-      {
-        q: 'What browsers support WebRTC video calling on MalluChat?',
-        a: 'Modern Chrome, Safari, Firefox, and Edge browsers over HTTPS support peer-to-peer audio and video calling after granting camera/microphone permission.',
-      },
-    ],
-  },
+  ...seoPillars,
   privacy: {
     title: 'Privacy Policy | MalluChat',
     description:
       'Learn about MalluChat privacy policy, peer-to-peer WebRTC architecture, and 24-hour local browser storage limits.',
-    h1: 'Privacy Policy - MalluChat',
-    intro:
-      'MalluChat operates a privacy-first communication model with anonymous display names, peer-to-peer private WebRTC connections, and zero account databases.',
-    bullets: [
-      'No personal email, phone number OTP, or password accounts collected.',
-      'Private WebRTC sessions connect directly between browsers.',
-      'Local browser storage messages expire automatically after 24 hours.',
+    h1: 'Privacy Policy — MalluChat',
+    sections: [
+      {
+        title: 'Privacy-First Peer-to-Peer Communication',
+        paragraphs: [
+          'MalluChat operates a privacy-first communication model with anonymous display names, peer-to-peer private WebRTC connections, and zero account databases.',
+        ],
+        bullets: [
+          'No personal email, phone number OTP, or password accounts collected.',
+          'Private WebRTC sessions connect directly between browsers.',
+          'Local browser storage messages expire automatically after 24 hours.',
+        ],
+      },
     ],
     faqs: [],
   },
@@ -105,13 +43,19 @@ const canonicalRoutes = {
     title: 'Terms of Service | MalluChat',
     description:
       'Read MalluChat terms of service, intermediary classification, user responsibilities, and community conduct guidelines.',
-    h1: 'Terms of Service - MalluChat',
-    intro:
-      'Review the Terms of Service governing safe use of MalluChat live chat rooms and peer-to-peer WebRTC communications.',
-    bullets: [
-      'Users must be 18 years of age or older.',
-      'Intermediary status under Section 79 of the Information Technology Act, 2000 (India).',
-      'Users remain responsible for messages transmitted using their chosen handle.',
+    h1: 'Terms of Service — MalluChat',
+    sections: [
+      {
+        title: 'Intermediary Classification & Usage Terms',
+        paragraphs: [
+          'Review the Terms of Service governing safe use of MalluChat live chat rooms and peer-to-peer WebRTC communications.',
+        ],
+        bullets: [
+          'Users must be 18 years of age or older.',
+          'Intermediary status under Section 79 of the Information Technology Act, 2000 (India).',
+          'Users remain responsible for messages transmitted using their chosen handle.',
+        ],
+      },
     ],
     faqs: [],
   },
@@ -119,13 +63,19 @@ const canonicalRoutes = {
     title: 'Acceptable Use Policy | MalluChat',
     description:
       'Review acceptable use policies and community safety rules for MalluChat online chat and WebRTC calling.',
-    h1: 'Acceptable Use Policy - MalluChat',
-    intro:
-      'Community conduct rules prohibiting abuse, harassment, explicit non-consensual content, CSAM, spam, and illegal activity on MalluChat.',
-    bullets: [
-      'Zero tolerance for CSAM, harassment, doxxing, and impersonation.',
-      'Prohibition of malware, automated bot flooding, and financial scams.',
-      'Immediate session suspension and legal cooperation where required by law.',
+    h1: 'Acceptable Use Policy — MalluChat',
+    sections: [
+      {
+        title: 'Community Conduct & Safety Standards',
+        paragraphs: [
+          'Community conduct rules prohibiting abuse, harassment, explicit non-consensual content, CSAM, spam, and illegal activity on MalluChat.',
+        ],
+        bullets: [
+          'Zero tolerance for CSAM, harassment, doxxing, and impersonation.',
+          'Prohibition of malware, automated bot flooding, and financial scams.',
+          'Immediate session suspension and legal cooperation where required by law.',
+        ],
+      },
     ],
     faqs: [],
   },
@@ -133,13 +83,19 @@ const canonicalRoutes = {
     title: 'Disclaimer & Grievance Officer | MalluChat',
     description:
       'Legal disclaimer, intermediary status, and Grievance Officer contact details for MalluChat under IT Act 2000.',
-    h1: 'Disclaimer & Grievance Officer - MalluChat',
-    intro:
-      'Service disclaimer and Grievance Officer contact details (grievance@malluchat.live and teamtwingle@gmail.com) under Indian IT Rules, 2021.',
-    bullets: [
-      'Officer: MalluChat Trust & Safety Desk (Chief Grievance Officer).',
-      'Email: grievance@malluchat.live / teamtwingle@gmail.com.',
-      '24-hour complaint acknowledgment and 72-hour resolution commitment.',
+    h1: 'Disclaimer & Grievance Officer — MalluChat',
+    sections: [
+      {
+        title: 'Grievance Officer (India Compliance)',
+        paragraphs: [
+          'Service disclaimer and Grievance Officer contact details (grievance@malluchat.live and teamtwingle@gmail.com) under Indian IT Rules, 2021.',
+        ],
+        bullets: [
+          'Officer: MalluChat Trust & Safety Desk (Chief Grievance Officer).',
+          'Email: grievance@malluchat.live / teamtwingle@gmail.com.',
+          '24-hour complaint acknowledgment and 72-hour resolution commitment.',
+        ],
+      },
     ],
     faqs: [],
   },
@@ -147,13 +103,19 @@ const canonicalRoutes = {
     title: 'Payment Help & Customer Support | MalluChat',
     description:
       'MalluChat Payment Help & Customer Support. Claim your payment by uploading your payment screenshot on twingle.online (recommended), get manual verification via teamtwingle@gmail.com, or redeem calling tokens.',
-    h1: 'Payment Help & Customer Support - MalluChat',
-    intro:
-      'Need help with your payment? Recommended: visit https://twingle.online to upload your payment screenshot and claim your features, or contact support at teamtwingle@gmail.com and redeem your calling token.',
-    bullets: [
-      'Recommended: Upload your payment screenshot on https://twingle.online to claim your features.',
-      'Or email your transaction screenshot and UTR to teamtwingle@gmail.com.',
-      'Redeem an issued calling token directly inside the /payment-help/ page.',
+    h1: 'MalluChat Support',
+    sections: [
+      {
+        title: 'Payment Support & Token Assistance',
+        paragraphs: [
+          'Need help with your payment? Upload your payment screenshot on https://twingle.online (recommended) to claim your features, or contact support at teamtwingle@gmail.com and redeem your calling token.',
+        ],
+        bullets: [
+          'Recommended: Upload your payment screenshot on https://twingle.online to claim your features.',
+          'Or email your transaction screenshot and UTR to teamtwingle@gmail.com.',
+          'Redeem an issued calling token directly inside the /payment-help/ page.',
+        ],
+      },
     ],
     faqs: [],
   },
@@ -206,6 +168,7 @@ const legacyRedirectTargets = {
 
 const distDir = path.join(__dirname, 'dist');
 const indexHtmlPath = path.join(distDir, 'index.html');
+const notFoundHtmlPath = path.join(distDir, '404.html');
 
 if (!fs.existsSync(indexHtmlPath)) {
   console.error('Error: dist/index.html does not exist. Please run vite build first.');
@@ -215,38 +178,50 @@ if (!fs.existsSync(indexHtmlPath)) {
 const indexContent = fs.readFileSync(indexHtmlPath, 'utf8');
 
 function buildCanonicalMainHtml(meta) {
-  const bulletsHtml = (meta.bullets || [])
-    .map((item) => `          <li>${item}</li>`)
-    .join('\n');
+  const sectionsHtml = (meta.sections || [])
+    .map((sec) => {
+      const paragraphsHtml = (sec.paragraphs || [])
+        .map((p) => `        <p>${escapeHtml(p)}</p>`)
+        .join('\n');
+      const bulletsHtml = (sec.bullets || []).length
+        ? `\n        <ul>\n${sec.bullets
+            .map((item) => `          <li>${escapeHtml(item)}</li>`)
+            .join('\n')}\n        </ul>`
+        : '';
+      return `
+      <section aria-label="${escapeHtml(sec.title)}">
+        <h2>${escapeHtml(sec.title)}</h2>
+${paragraphsHtml}${bulletsHtml}
+      </section>`;
+    })
+    .join('');
 
-  const faqsHtml = (meta.faqs || []).length > 0
-    ? `
+  const faqsHtml =
+    (meta.faqs || []).length > 0
+      ? `
       <section aria-label="Frequently Asked Questions">
         <h2>Frequently Asked Questions</h2>
         ${meta.faqs
           .map(
             (f) => `
         <details open>
-          <summary>${f.q}</summary>
-          <p>${f.a}</p>
+          <summary>${escapeHtml(f.q)}</summary>
+          <p>${escapeHtml(f.a)}</p>
         </details>`
           )
           .join('\n')}
       </section>`
-    : '';
+      : '';
+
+  const introCta = meta.ctaDesc || meta.description;
+  const ctaLabel = meta.ctaButton || 'Enter Live Chat →';
 
   return `<main class="ssr-shell">
       <header>
-        <h1>${meta.h1 || meta.title}</h1>
-        <p>${meta.intro}</p>
-        <p><a href="https://malluchat.live/">Enter Live Chat Lobby →</a></p>
-      </header>
-      <section aria-label="Key Highlights">
-        <h2>Key Highlights</h2>
-        <ul>
-${bulletsHtml}
-        </ul>
-      </section>${faqsHtml}
+        <h1>${escapeHtml(meta.h1 || meta.title)}</h1>
+        <p>${escapeHtml(introCta)}</p>
+        <p><a href="https://malluchat.live/">${escapeHtml(ctaLabel)}</a></p>
+      </header>${sectionsHtml}${faqsHtml}
       <footer>
         <nav aria-label="MalluChat Guides and Policies">
           <ul class="ssr-nav">
@@ -274,11 +249,16 @@ function buildRouteJsonLd(routeUrl, meta) {
       url: routeUrl,
       name: meta.title,
       description: meta.description,
+      inLanguage: ['en', 'ml'],
       isPartOf: {
         '@type': 'WebSite',
         '@id': 'https://malluchat.live/#website',
         name: 'MalluChat',
         url: 'https://malluchat.live/',
+      },
+      about: {
+        '@type': 'WebApplication',
+        '@id': 'https://malluchat.live/#webapp',
       },
       breadcrumb: {
         '@type': 'BreadcrumbList',
@@ -347,25 +327,28 @@ Object.entries(canonicalRoutes).forEach(([route, meta]) => {
     fs.mkdirSync(routeDir, { recursive: true });
   }
 
+  const safeTitle = escapeHtml(meta.title);
+  const safeDescription = escapeHtml(meta.description);
+
   let customizedHtml = indexContent
-    .replace(/<link rel="canonical" href="https:\/\/malluchat\.live\/"\s*\/?>/, `<link rel="canonical" href="${routeUrl}" />`)
-    .replace(/<title>.*?<\/title>/, `<title>${meta.title}</title>`)
-    .replace(/<meta name="description"\s+content=".*?"\s*\/?>/s, `<meta name="description" content="${meta.description}" />`)
-    .replace(/<meta property="og:url"\s+content=".*?"\s*\/?>/, `<meta property="og:url" content="${routeUrl}" />`)
-    .replace(/<meta property="og:title"\s+content=".*?"\s*\/?>/, `<meta property="og:title" content="${meta.title}" />`)
-    .replace(/<meta property="og:description"\s+content=".*?"\s*\/?>/s, `<meta property="og:description" content="${meta.description}" />`)
-    .replace(/<meta name="twitter:url"\s+content=".*?"\s*\/?>/, `<meta name="twitter:url" content="${routeUrl}" />`)
-    .replace(/<meta name="twitter:title"\s+content=".*?"\s*\/?>/, `<meta name="twitter:title" content="${meta.title}" />`)
-    .replace(/<meta name="twitter:description"\s+content=".*?"\s*\/?>/s, `<meta name="twitter:description" content="${meta.description}" />`);
+    .replace(/<link rel="canonical" href="https:\/\/malluchat\.live\/"\s*\/?>/, () => `<link rel="canonical" href="${routeUrl}" />`)
+    .replace(/<title>.*?<\/title>/, () => `<title>${safeTitle}</title>`)
+    .replace(/<meta name="description"[\s\S]*?content="[^"]*"\s*\/?>/, () => `<meta name="description" content="${safeDescription}" />`)
+    .replace(/<meta property="og:url"\s+content="[^"]*"\s*\/?>/, () => `<meta property="og:url" content="${routeUrl}" />`)
+    .replace(/<meta property="og:title"\s+content="[^"]*"\s*\/?>/, () => `<meta property="og:title" content="${safeTitle}" />`)
+    .replace(/<meta property="og:description"[\s\S]*?content="[^"]*"\s*\/?>/, () => `<meta property="og:description" content="${safeDescription}" />`)
+    .replace(/<meta name="twitter:url"\s+content="[^"]*"\s*\/?>/, () => `<meta name="twitter:url" content="${routeUrl}" />`)
+    .replace(/<meta name="twitter:title"\s+content="[^"]*"\s*\/?>/, () => `<meta name="twitter:title" content="${safeTitle}" />`)
+    .replace(/<meta name="twitter:description"[\s\S]*?content="[^"]*"\s*\/?>/, () => `<meta name="twitter:description" content="${safeDescription}" />`);
 
   customizedHtml = customizedHtml.replace(
-    /<script type="application\/ld\+json">.*?<\/script>/s,
-    buildRouteJsonLd(routeUrl, meta)
+    /<script type="application\/ld\+json">[\s\S]*?<\/script>/,
+    () => buildRouteJsonLd(routeUrl, meta)
   );
 
   customizedHtml = customizedHtml.replace(
-    /<main class="ssr-shell">.*?<\/main>/s,
-    buildCanonicalMainHtml(meta)
+    /<main class="ssr-shell">[\s\S]*?<\/main>/,
+    () => buildCanonicalMainHtml(meta)
   );
 
   fs.writeFileSync(path.join(routeDir, 'index.html'), customizedHtml, 'utf8');
@@ -379,6 +362,14 @@ Object.entries(legacyRedirectTargets).forEach(([legacyRoute, targetPath]) => {
   }
   fs.writeFileSync(path.join(routeDir, 'index.html'), buildRedirectStubHtml(targetPath), 'utf8');
 });
+
+if (fs.existsSync(notFoundHtmlPath)) {
+  const updated404 = indexContent
+    .replace(/<link rel="canonical" href="https:\/\/malluchat\.live\/"\s*\/?>\s*/, '')
+    .replace(/<meta name="robots" content="[^"]*"\s*\/?>/, '<meta name="robots" content="noindex, follow" />');
+  fs.writeFileSync(notFoundHtmlPath, updated404, 'utf8');
+  console.log('✅ Updated dist/404.html with noindex, follow and removed homepage canonical.');
+}
 
 console.log(
   `🎉 Generated ${Object.keys(canonicalRoutes).length} canonical static pages and ${Object.keys(legacyRedirectTargets).length} noindex redirect stubs.`
