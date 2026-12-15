@@ -21,6 +21,7 @@ test('cached history, public retries, delayed media, reconnect and private room 
   const expired = row('expired', -90000000);
   const hidden = { ...row('hidden'), isPrivate: true };
   await page.evaluateOnNewDocument(({ cache, expired, hidden }) => {
+    if (window !== window.top) return;
     localStorage.setItem('malluchat_username', 'Reader');
     localStorage.setItem('malluchat_stable_peer_id', 'READER');
     localStorage.setItem('malluchat_public_messages', JSON.stringify([expired, cache, hidden]));
@@ -87,7 +88,8 @@ test('cached history, public retries, delayed media, reconnect and private room 
   await page.waitForSelector('#msg-live');
   await page.type('.chat-input', 'hello');
   await page.keyboard.press('Enter');
-  await page.waitForSelector('.retry-public');
+  // The live PeerJS route can still acknowledge a failed HTTP post for 15s.
+  await page.waitForSelector('.retry-public', { timeout: 20000 });
   await page.tap('.retry-public');
   await page.waitForSelector('.retry-public', { hidden: true });
   feed.push(envelope(row('missed', 10)));

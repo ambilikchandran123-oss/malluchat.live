@@ -43,7 +43,7 @@ export type IncomingMessage = {
   recipientId?: string;
 };
 
-const PEER_CONFIG = {
+export const PEER_CONFIG = {
   debug: 1,
   config: {
     iceServers: [
@@ -53,23 +53,7 @@ const PEER_CONFIG = {
       { urls: 'stun:stun3.l.google.com:19302' },
       { urls: 'stun:stun4.l.google.com:19302' },
       { urls: 'stun:global.stun.twilio.com:3478' },
-      { urls: 'stun:stun.services.mozilla.com' },
-      { urls: 'stun:openrelay.metered.ca:80' },
-      {
-        urls: 'turn:openrelay.metered.ca:80',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.ca:443',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      },
-      {
-        urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-        username: 'openrelayproject',
-        credential: 'openrelayproject'
-      }
+      { urls: 'stun:stun.cloudflare.com:3478' }
     ]
   }
 };
@@ -510,15 +494,18 @@ export class PeerEngine {
   }
 
   isPeerConnected(expectedPeerId?: string): boolean {
-    if (!this.connection || !this.connection.open) return false;
+    if (!this.connection?.open || this.connection.dataChannel?.readyState !== 'open') return false;
     if (expectedPeerId && this.connection.peer !== expectedPeerId) return false;
     return true;
   }
 
   sendMessage(msg: IncomingMessage, expectedPeerId?: string): boolean {
     if (!this.isPeerConnected(expectedPeerId)) return false;
+    const channel = this.connection!;
     try {
-      this.connection!.send(msg);
+      Promise.resolve(channel.send(msg)).catch(() => {
+        if (this.connection === channel) channel.close();
+      });
       return true;
     } catch (e) {
       console.warn('PeerJS message send failed:', e);

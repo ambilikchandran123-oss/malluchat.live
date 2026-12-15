@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { CustomAudioPlayer } from './components/CustomAudioPlayer';
 import { MalluLogo } from './MalluLogo';
-import { PeerEngine } from './utils/peer-engine';
+import { PeerEngine, type IncomingMessage } from './utils/peer-engine';
 import { isSpam, RateLimiter } from './utils/spam-filter';
 import { ringtone } from './utils/ringtone';
 import { EllipsisVertical, MessageCircle, Send, Phone, PhoneCall, Link as LinkIcon, Copy, Mic, Check, CheckCheck, MicOff, PhoneOff, X, Reply, Trash2, Video, VideoOff, Users, Lock, Download, Shuffle, Crown, Upload, AlertTriangle, MapPin, Image as ImageIcon, Camera, Loader2, ChevronDown, SwitchCamera, Volume2, VolumeX, UserPlus, Clock, Inbox, HelpCircle, Mail } from 'lucide-react';
@@ -11,7 +11,9 @@ import { GifPickerModal } from './components/GifPickerModal';
 import { TwingleChatAdCard } from './components/TwingleChatAdCard';
 import { processImageAttachment, uploadOrCompressImage, uploadMediaBlob, blobToDataUrl } from './utils/image-uploader';
 import { HISTORY_WINDOW, PUBLIC_KEY, hasMessageFields, isPublicChatMessage, mergeMessages, readHistory, recentPrivateChats, safeSaveMessages } from './utils/chat-history';
-import { POST_URL, subscribePublicRoom, type RoomState } from './utils/public-room';
+import { POST_URL, subscribePublicRoom, USE_WORLD_PEERS, type RoomState } from './utils/public-room';
+import { createWorldChannel } from './utils/world-peers';
+import { createMqttRelay } from './utils/mqtt-relay';
 import './index.css';
 
 // Mock UI sounds
@@ -409,11 +411,19 @@ export default function App() {
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
 
   const [liveUsers, setLiveUsers] = useState<number | null>(null);
+  const [worldCount, setWorldCount] = useState(0);
+  const [mqttCount, setMqttCount] = useState(0);
+  const [mqttReady, setMqttReady] = useState(false);
+  const world = useRef<ReturnType<typeof createWorldChannel> | null>(null);
+  const mqttRelayRef = useRef<ReturnType<typeof createMqttRelay> | null>(null);
   const [roomState, setRoomState] = useState<RoomState>('loading');
   const refreshRoom = useRef<() => void>(() => {});
   const [signalingReady, setSignalingReady] = useState(false);
   const [directReady, setDirectReady] = useState(false);
-  const publicStatus = roomState === 'retrying' ? 'History unavailable'
+  const liveCount = worldCount || mqttCount;
+  const publicStatus = liveCount ? `${liveCount} online · Live`
+    : mqttReady ? 'Public room · Live'
+    : roomState === 'retrying' ? 'History unavailable'
     : roomState === 'loading' ? 'Loading history…'
     : liveUsers === null ? 'Public room' : `${liveUsers} online`;
 
@@ -427,6 +437,8 @@ export default function App() {
 
   // Public Chat States
   const [publicMessages, setPublicMessages] = useState<any[]>(() => readHistory(PUBLIC_KEY));
+  const publicMessagesRef = useRef<any[]>(publicMessages);
+  publicMessagesRef.current = publicMessages;
   const [publicInput, setPublicInput] = useState<string>('');
 
   // GIF & Image states
@@ -498,6 +510,13 @@ export default function App() {
   const p2pReconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const p2pReconnectAttemptsRef = useRef<number>(0);
   const lastTypingSentAtRef = useRef<number>(0);
+  const outbox = useRef(new Map<string, { message: IncomingMessage; next: number; retries: number }>());
+  const processedPrivateIdsRef = useRef(new Set<string>());
+  const unseenPrivate = useRef(new Set<string>());
+  const [privateUnread, setPrivateUnread] = useState(0);
+  const receivePublicRef = useRef<(batch: any[]) => void>(() => {});
+  const processPrivatePayloadRef = useRef<(msg: any) => void>(() => {});
+  const addIncomingChatRequestRef = useRef<(req: { senderId: string; senderName: string; conn?: any }) => void>(() => {});
 
   const clearP2PReconnect = () => {
     if (p2pReconnectTimerRef.current) {
@@ -508,9 +527,61 @@ export default function App() {
   };
 
   const loadPrivateHistory = (peerId: string) => {
-    const saved = readHistory(`malluchat_private_messages_${peerId}`);
+    const saved = readHistory(`malluchat_private_messages_${peerId}`).map(m =>
+      m.status === 'sent' && !outbox.current.has(m.id) ? { ...m, status: 'unconfirmed' } : m);
     setMessages(prev => mergeMessages(prev, saved));
   };
+
+  const setDelivery = (id: string, peerId: string, next: string) => {
+    if (peerId !== activePrivatePeerIdRef.current) return;
+    setMessages(prev => {
+      const updated = prev.map(m => m.id === id && m.senderId !== peerId && m.status !== 'read'
+        ? { ...m, status: next } : m);
+      safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
+      return updated;
+    });
+  };
+
+  // A successful DataChannel.send only queues bytes locally. Keep the original
+  // message ID until the selected recipient acknowledges it, including on resume.
+  useEffect(() => {
+    if (status !== 'connected' || !activePrivatePeerId) {
+      outbox.current.clear();
+      unseenPrivate.current.clear();
+      setPrivateUnread(0);
+      return;
+    }
+    const deliver = (resume = false) => {
+      const p2pReady = directReady && peerEngine.isPeerConnected(activePrivatePeerId);
+      const relayConnected = Boolean(mqttRelayRef.current?.isConnected());
+      if (!p2pReady && !relayConnected) return;
+      const now = Date.now();
+      for (const [id, entry] of outbox.current) {
+        const { message } = entry;
+        if (message.recipientId !== activePrivatePeerId || message.senderId !== peerEngine.id) {
+          outbox.current.delete(id);
+          continue;
+        }
+        if (!resume && now < entry.next) continue;
+        if (entry.retries >= 3 || now - message.timestamp > HISTORY_WINDOW) {
+          outbox.current.delete(id);
+          setDelivery(id, activePrivatePeerId, 'unconfirmed');
+          continue;
+        }
+        if (p2pReady && peerEngine.sendMessage(message, activePrivatePeerId)) {
+          entry.retries++;
+          entry.next = now + 3000 * 2 ** entry.retries;
+        } else if (relayConnected && mqttRelayRef.current) {
+          entry.retries++;
+          entry.next = now + 3000 * 2 ** entry.retries;
+          void mqttRelayRef.current.sendPrivate(activePrivatePeerId, message);
+        }
+      }
+    };
+    deliver(true);
+    const timer = setInterval(deliver, 1000);
+    return () => clearInterval(timer);
+  }, [status, activePrivatePeerId, directReady, mqttReady, peerEngine]);
 
   const sendPrivateMessage = (msgPayload: any) => {
     const targetPeerId = msgPayload.recipientId || activePrivatePeerIdRef.current || peerEngine.connection?.peer;
@@ -526,17 +597,51 @@ export default function App() {
       timestamp: msgPayload.timestamp || Date.now()
     };
 
-    // Never forward a private payload to the public room when WebRTC drops.
-    const sent = peerEngine.sendMessage(fullMsg, targetPeerId);
-    if (!sent && ['text', 'voice', 'image', 'gif'].includes(fullMsg.type)) {
-      alert('Private connection unavailable. Your message was not sent. Please reconnect and try again.');
+    const content = ['text', 'voice', 'image', 'gif'].includes(fullMsg.type);
+    if (content && (statusRef.current !== 'connected' || activePrivatePeerIdRef.current !== targetPeerId)) {
+      alert('Private chat has ended. Message not sent.');
+      return false;
     }
-    return sent;
+    let sent = peerEngine.sendMessage(fullMsg, targetPeerId);
+    const relay = mqttRelayRef.current;
+    if (!sent && relay?.isConnected()) {
+      void relay.sendPrivate(targetPeerId, fullMsg);
+      sent = true;
+    }
+    if (!content) return sent;
+    outbox.current.set(fullMsg.id, {
+      message: fullMsg, next: Date.now() + (sent ? 3000 : 0), retries: 0
+    });
+    return true;
   };
+
+  const retryPrivate = (message: any) => {
+    const peerId = activePrivatePeerIdRef.current;
+    if (!peerId || (message.recipientId && message.recipientId !== peerId)) return;
+    if (sendPrivateMessage({ ...message, status: 'sent' })) setDelivery(message.id, peerId, 'sent');
+  };
+
+  useEffect(() => {
+    const markRead = () => {
+      if (viewMode !== 'private' || document.hidden || (!directReady && !mqttReady) || status !== 'connected') return;
+      for (const targetId of unseenPrivate.current) {
+        if (sendPrivateMessage({ id: uuidv4(), type: 'read', targetId })) unseenPrivate.current.delete(targetId);
+      }
+      setPrivateUnread(unseenPrivate.current.size);
+    };
+    markRead();
+    document.addEventListener('visibilitychange', markRead);
+    return () => document.removeEventListener('visibilitychange', markRead);
+  }, [viewMode, directReady, mqttReady, status, activePrivatePeerId]);
 
   const addIncomingChatRequest = (req: { senderId: string, senderName: string, conn?: any }) => {
     const localPeerId = myIdRef.current || peerEngine.id;
     if (!req.senderId || req.senderId === localPeerId) return;
+
+    // Ignore duplicate invite if already connected to this exact peer
+    if (statusRef.current === 'connected' && activePrivatePeerIdRef.current === req.senderId) {
+      return;
+    }
 
     // If currently in an active private chat with someone else, automatically decline with busy
     if (statusRef.current === 'connected' && activePrivatePeerIdRef.current && activePrivatePeerIdRef.current !== req.senderId) {
@@ -544,6 +649,13 @@ export default function App() {
         try { req.conn.close(); } catch (_) {}
       }
       peerEngine.sendDeclineRequest(req.senderId, { type: 'decline', senderName: usernameRef.current, reason: 'busy' });
+      void mqttRelayRef.current?.sendPrivate(req.senderId, {
+        id: uuidv4(),
+        senderId: localPeerId,
+        senderName: usernameRef.current || 'User',
+        type: 'decline',
+        reason: 'busy',
+      });
       return;
     }
 
@@ -584,6 +696,15 @@ export default function App() {
       try { req.conn.close(); } catch (_) {}
     }
     peerEngine.sendDeclineRequest(req.senderId, { type: 'decline', senderName: usernameRef.current });
+    const localPeerId = myIdRef.current || peerEngine.id;
+    if (localPeerId) {
+      void mqttRelayRef.current?.sendPrivate(req.senderId, {
+        id: uuidv4(),
+        senderId: localPeerId,
+        senderName: usernameRef.current || 'User',
+        type: 'decline',
+      });
+    }
   };
 
   // Accept only over the selected WebRTC channel, even if the user taps before it opens.
@@ -599,8 +720,8 @@ export default function App() {
   };
 
   const handleAcceptRequest = (req: IncomingChatRequest) => {
-    if (!req.conn) return;
     const senderPeerId = req.senderId;
+    if (!req.conn && !mqttRelayRef.current?.isConnected()) return;
     const senderName = req.senderName || 'User';
     const isSwitchingPeer = Boolean(activePrivatePeerIdRef.current && activePrivatePeerIdRef.current !== senderPeerId);
 
@@ -633,7 +754,24 @@ export default function App() {
     });
 
     setDirectReady(false);
-    acceptChannel(req.conn);
+    const localPeerId = myIdRef.current || peerEngine.id;
+    if (localPeerId) {
+      void mqttRelayRef.current?.sendPrivate(senderPeerId, {
+        id: uuidv4(),
+        senderId: localPeerId,
+        senderName: usernameRef.current || 'User',
+        type: 'accept',
+      });
+    }
+    if (req.conn) {
+      acceptChannel(req.conn);
+    } else if (localPeerId) {
+      peerEngine.connectToPeer(senderPeerId, {
+        senderName: usernameRef.current || 'User',
+        peerId: localPeerId,
+        type: 'reconnect',
+      });
+    }
 
     setIncomingRequests([]);
     setShowRequestsModal(false);
@@ -675,6 +813,15 @@ export default function App() {
     if (!currentActivePeer || msg.senderId !== currentActivePeer) return;
     if (statusRef.current === 'connecting' && !['accept', 'decline'].includes(msg.type)) return;
 
+    if (typeof msg.id === 'string' && msg.id && !['typing_start', 'typing_stop'].includes(msg.type)) {
+      if (processedPrivateIdsRef.current.has(msg.id)) return;
+      processedPrivateIdsRef.current.add(msg.id);
+      if (processedPrivateIdsRef.current.size > 500) {
+        const oldest = processedPrivateIdsRef.current.values().next().value;
+        if (oldest) processedPrivateIdsRef.current.delete(oldest);
+      }
+    }
+
     if (msg.type === 'user_info') {
       if (msg.senderName && (!remoteUsername || remoteUsername === 'User' || remoteUsername === currentActivePeer)) {
         setRemoteUsername(msg.senderName);
@@ -684,12 +831,12 @@ export default function App() {
 
     if (msg.type === 'accept') {
       if (statusRef.current !== 'connecting') return;
-      setDirectReady(true);
+      const peerId = msg.senderId || currentActivePeer;
+      setDirectReady(peerEngine.isPeerConnected(peerId));
       if (privateConnectionTimeoutRef.current) {
         clearTimeout(privateConnectionTimeoutRef.current);
         privateConnectionTimeoutRef.current = null;
       }
-      const peerId = msg.senderId || currentActivePeer;
       if (peerId) {
         activePrivatePeerIdRef.current = peerId;
         setActivePrivatePeerId(peerId);
@@ -855,26 +1002,10 @@ export default function App() {
       setRemoteTyping(false);
       return;
     }
-    if (msg.type === 'delivered') {
-      setMessages(prev => {
-        const updated = prev.map(m => m.id === msg.targetId && m.status !== 'read' ? { ...m, status: 'delivered' } : m);
-        const peerId = activePrivatePeerIdRef.current;
-        if (peerId) {
-          safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
-        }
-        return updated;
-      });
-      return;
-    }
-    if (msg.type === 'read') {
-      setMessages(prev => {
-        const updated = prev.map(m => m.id === msg.targetId ? { ...m, status: 'read' } : m);
-        const peerId = activePrivatePeerIdRef.current;
-        if (peerId) {
-          safeSaveMessages(`malluchat_private_messages_${peerId}`, updated);
-        }
-        return updated;
-      });
+    if (msg.type === 'delivered' || msg.type === 'read') {
+      if (typeof msg.targetId !== 'string') return;
+      outbox.current.delete(msg.targetId);
+      setDelivery(msg.targetId, currentActivePeer, msg.type);
       return;
     }
     if (msg.type === 'reaction') {
@@ -913,13 +1044,16 @@ export default function App() {
       });
 
       // Emit read receipt if currently viewing private chat
-      if (viewModeRef.current === 'private') {
+      if (viewModeRef.current === 'private' && !document.hidden) {
         sendPrivateMessage({
           id: uuidv4(),
           type: 'read',
           targetId: msg.id,
           timestamp: Date.now()
         });
+      } else {
+        unseenPrivate.current.add(msg.id);
+        setPrivateUnread(unseenPrivate.current.size);
       }
     }
   };
@@ -1622,6 +1756,64 @@ Thank you!`
     return () => clearInterval(interval);
   }, []);
 
+  const receivePublic = (batch: any[]) => {
+    setPublicMessages(prev => {
+      const merged = mergeMessages(prev, batch);
+      if (merged !== prev) safeSaveMessages(PUBLIC_KEY, merged);
+      return merged;
+    });
+  };
+  receivePublicRef.current = receivePublic;
+  processPrivatePayloadRef.current = processPrivatePayload;
+  addIncomingChatRequestRef.current = addIncomingChatRequest;
+
+  useEffect(() => {
+    if (!USE_WORLD_PEERS) return;
+    const channel = createWorldChannel(
+      () => peerEngine.peer,
+      batch => receivePublicRef.current(batch),
+      setWorldCount
+    );
+    world.current = channel;
+
+    const relay = createMqttRelay({
+      onPublicMessages: batch => receivePublicRef.current(batch),
+      getRecentPublicMessages: () => publicMessagesRef.current,
+      onOnlineCount: setMqttCount,
+      onStatusChange: setMqttReady,
+      onPrivateMessage: payload => {
+        if (payload.type === 'public-invite' || payload.type === 'room-join') {
+          addIncomingChatRequestRef.current({
+            senderId: payload.senderId,
+            senderName: payload.senderName || 'Anonymous',
+          });
+          return;
+        }
+        processPrivatePayloadRef.current(payload);
+      },
+    });
+    mqttRelayRef.current = relay;
+    const existingId = myIdRef.current || peerEngine.id;
+    if (existingId) {
+      relay.setInboxPeer(existingId);
+    }
+
+    const hide = (event: PageTransitionEvent) => {
+      if (!event.persisted) {
+        channel.stop();
+        relay.stop();
+      }
+    };
+    window.addEventListener('pagehide', hide);
+    return () => {
+      window.removeEventListener('pagehide', hide);
+      channel.stop();
+      relay.stop();
+      world.current = null;
+      mqttRelayRef.current = null;
+    };
+  }, [peerEngine]);
+
   useEffect(() => {
     const handlePageHide = (event: PageTransitionEvent) => {
       if (!event.persisted) {
@@ -1632,13 +1824,7 @@ Thank you!`
 
     let isUnmounted = false;
 
-    const room = subscribePublicRoom(batch => {
-      setPublicMessages(prev => {
-        const merged = mergeMessages(prev, batch);
-        if (merged !== prev) safeSaveMessages(PUBLIC_KEY, merged);
-        return merged;
-      });
-    }, setRoomState, setLiveUsers);
+    const room = subscribePublicRoom(receivePublic, setRoomState, setLiveUsers);
     refreshRoom.current = room.refresh;
 
     const scheduleP2PReconnect = (immediate = false) => {
@@ -1684,6 +1870,7 @@ Thank you!`
     const handleResumeConnection = () => {
       if (isUnmounted) return;
       room.refresh();
+      mqttRelayRef.current?.refresh();
       peerEngine.ensureSignalingConnected();
       if (statusRef.current === 'connected' && activePrivatePeerIdRef.current && !peerEngine.isPeerConnected(activePrivatePeerIdRef.current)) {
         scheduleP2PReconnect(true);
@@ -1715,11 +1902,13 @@ Thank you!`
           myIdRef.current = id;
           setMyId(id);
           setSignalingReady(true);
+          mqttRelayRef.current?.setInboxPeer(id);
         },
         (err: any) => {
           if (err?.type !== 'peer-unavailable') console.warn('PeerJS:', err?.type);
           if (err?.type === 'peer-unavailable' && statusRef.current === 'connecting' &&
-              err.message?.endsWith(activePrivatePeerIdRef.current)) {
+              err.message?.endsWith(activePrivatePeerIdRef.current) &&
+              !mqttRelayRef.current?.isConnected()) {
             if (privateConnectionTimeoutRef.current) clearTimeout(privateConnectionTimeoutRef.current);
             peerEngine.disconnectChat();
             statusRef.current = 'disconnected';
@@ -1732,6 +1921,7 @@ Thank you!`
         assignedId => {
           myIdRef.current = assignedId;
           setMyId(assignedId);
+          mqttRelayRef.current?.setInboxPeer(assignedId);
         }
       );
     });
@@ -2493,6 +2683,14 @@ Thank you!`
       peerId: localPeerId,
       type: inviteType
     });
+    if (localPeerId) {
+      void mqttRelayRef.current?.sendPrivate(targetId, {
+        id: uuidv4(),
+        senderId: localPeerId,
+        senderName: usernameRef.current || username || 'Anonymous',
+        type: inviteType,
+      });
+    }
 
     if (privateConnectionTimeoutRef.current) clearTimeout(privateConnectionTimeoutRef.current);
     privateConnectionTimeoutRef.current = setTimeout(() => {
@@ -2579,15 +2777,33 @@ Thank you!`
   const publishPublic = async (message: any) => {
     if (!isPublicChatMessage(message)) return false;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    const timeout = setTimeout(() => controller.abort(), 10000);
     const { localFailure: _localFailure, ...payload } = message;
     try {
-      const response = await fetch(POST_URL, {
+      const post = fetch(POST_URL, {
         method: 'POST',
         body: JSON.stringify(payload),
         signal: controller.signal,
-      });
-      if (!response.ok) throw new Error('Public message was not accepted');
+      }).then(response => {
+        if (!response.ok) throw new Error('Public message was not accepted');
+      }).finally(() => clearTimeout(timeout));
+      const attempts: Promise<unknown>[] = [post];
+      if (world.current) {
+        attempts.push(
+          world.current.send(payload).then(accepted => {
+            if (!accepted) throw new Error('No live acknowledgement');
+          })
+        );
+      }
+      if (mqttRelayRef.current) {
+        attempts.push(
+          mqttRelayRef.current.publishPublic(payload).then(accepted => {
+            if (!accepted) throw new Error('MQTT relay unavailable');
+          })
+        );
+      }
+      // Keep the public history write running when a live peer or relay responds first.
+      await Promise.any(attempts);
       return true;
     } catch {
       setPublicMessages(prev => {
@@ -2596,8 +2812,6 @@ Thank you!`
         return updated;
       });
       return false;
-    } finally {
-      clearTimeout(timeout);
     }
   };
 
@@ -3307,7 +3521,7 @@ Thank you!`
             setViewMode('private');
           }}>
             <Lock size={20} />
-            Private Space
+            Private Space {privateUnread > 0 && <span className="requests-badge-pill">{privateUnread}</span>}
           </div>
           <div
             className={`nav-item-desktop ${showRequestsModal ? 'active' : ''}`}
@@ -3352,7 +3566,7 @@ Thank you!`
                 <X size={20} />
               </button>
               <h2 style={{ marginBottom: '0.4rem' }}>Join the Chat</h2>
-              <p style={{ color: 'var(--text-muted)', marginBottom: '1.2rem', fontSize: '0.88rem' }}>Choose a display name to start chatting anonymously.</p>
+              <p style={{ color: 'var(--text-muted)', marginBottom: '1.2rem', fontSize: '0.88rem' }}>Choose a display name. Direct connections in World and Private Space can reveal your IP address to other participants.</p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', textAlign: 'left' }}>
                 <div>
@@ -4067,7 +4281,7 @@ Thank you!`
                     ? publicStatus
                     : viewMode === 'random'
                       ? `${demoUsers.filter(p => p.status === 'online').length} demo profiles online`
-                      : (status === 'connected' ? (directReady ? 'Connected' : 'Reconnecting…') : status === 'history' ? 'Saved on this device' : signalingReady ? 'Waiting for user…' : 'Connecting…')}
+                      : (status === 'connected' ? (directReady ? 'Connected' : mqttReady ? 'Connected (Relay)' : 'Reconnecting…') : status === 'history' ? 'Saved on this device' : (signalingReady || mqttReady) ? 'Waiting for user…' : 'Connecting…')}
                 </div>
               </div>
             </div>
@@ -4113,7 +4327,7 @@ Thank you!`
                 <a href="/disclaimer/">Disclaimer</a>
                 <a href="/payment-help/">Payment Help</a>
               </nav>
-              {viewMode === 'private' && status === 'connected' && directReady && (
+              {viewMode === 'private' && status === 'connected' && (directReady || (mqttReady && signalingReady)) && (
                 <>
                   <button className={`icon-btn ${inCall ? 'active' : ''}`} onClick={() => initiateCall(true)} title="Secure Video Call">
                     <Video size={20} />
@@ -4227,9 +4441,9 @@ Thank you!`
             <div className="room-lobby" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
               <div style={{ padding: '2rem', background: 'rgba(0,0,0,0.2)', borderRadius: '16px', textAlign: 'center', maxWidth: '300px' }}>
                 <LinkIcon size={40} color="var(--primary)" style={{ marginBottom: '1rem' }} />
-                <h3 style={{ marginBottom: '1rem' }}>{status === 'connecting' ? `Connecting to ${remoteUsername}...` : signalingReady ? 'Your Room is Ready' : 'Connecting to Private Space…'}</h3>
+                <h3 style={{ marginBottom: '1rem' }}>{status === 'connecting' ? `Connecting to ${remoteUsername}...` : (signalingReady || mqttReady) ? 'Your Room is Ready' : 'Connecting to Private Space…'}</h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                  {status === 'connecting' ? 'Waiting for them to accept your request...' : signalingReady ? 'Send this exact code to your friend to securely connect.' : 'Your code will appear when the connection is ready.'}
+                  {status === 'connecting' ? 'Waiting for them to accept your request...' : (signalingReady || mqttReady) ? 'Send this exact code to your friend to securely connect.' : 'Your code will appear when the connection is ready.'}
                 </p>
                 {status === 'connecting' && (
                   <button
@@ -4253,7 +4467,7 @@ Thank you!`
                     Cancel Request
                   </button>
                 )}
-                {status !== 'connecting' && signalingReady && (
+                {status !== 'connecting' && (signalingReady || mqttReady) && myId && (
                   <div className="share-container">
                     <div className="share-link" style={{ fontSize: '1.5rem', fontWeight: 'bold', letterSpacing: '2px' }}>{myId || '...'}</div>
                     <button className="copy-btn" onClick={() => navigator.clipboard.writeText(myId)} style={{ marginTop: '0.5rem' }}>
@@ -4304,7 +4518,7 @@ Thank you!`
             </div>
           )}
 
-          {viewMode === 'public' && roomState === 'retrying' && (
+          {viewMode === 'public' && roomState === 'retrying' && !worldCount && !mqttReady && (
             <div className="room-notice" role="status">
               <span>{publicMessages.some(m => m.type !== 'twingle-ad') ? 'History unavailable. Showing saved chats.' : 'Couldn’t load chat history.'}</span>
               <button onClick={() => refreshRoom.current()}>Retry</button>
@@ -4328,7 +4542,7 @@ Thank you!`
               )}
               <div className="system-message">
                 {viewMode === 'public'
-                  ? 'Welcome to Mallu Public Chat. Anyone can see messages here.'
+                  ? 'World chat is public. Direct connections can reveal your IP address to other participants.'
                   : 'Private messages are saved on this device for up to 24 hours.'}
               </div>
 
@@ -4346,7 +4560,7 @@ Thank you!`
                     id={`msg-${msg.id}`}
                     data-tone={typeof msg.senderName === 'string' ? msg.senderName.charCodeAt(0) % 3 : 0}
                     className={`message-wrapper ${isMine ? 'msg-sent' : 'msg-received'} ${isTwingleAd ? 'twingle-ad-wrapper' : ''}`}
-                    onDoubleClick={() => viewMode === 'private' && status === 'connected' && directReady && !isMine && !isTwingleAd && handleReaction(msg.id)}
+                    onDoubleClick={() => viewMode === 'private' && status === 'connected' && (directReady || mqttReady) && !isMine && !isTwingleAd && handleReaction(msg.id)}
                     style={{ cursor: (!isMine && viewMode === 'private' && !isTwingleAd) ? 'pointer' : 'default' }}
                     drag={isTwingleAd || (viewMode === 'private' && status === 'history') ? false : 'x'}
                     dragConstraints={{ left: 0, right: 0 }}
@@ -4479,9 +4693,12 @@ Thank you!`
                           {viewMode === 'public' && <span style={{ fontSize: '0.6rem', marginLeft: '2px', color: 'var(--primary)', fontWeight: 'bold' }}>(Private Chat)</span>}
                         </span>
                       )}
+                      {isMine && viewMode === 'private' && msg.status === 'unconfirmed' && status === 'connected' && (directReady || mqttReady) && (
+                        <button className="retry-public" onClick={() => retryPrivate(msg)}>Delivery unconfirmed · Retry</button>
+                      )}
                       {isMine && viewMode === 'private' && (
                         <span className={`msg-status ${msg.status === 'read' ? 'msg-read' : ''}`} style={{ marginLeft: '4px', display: 'inline-flex', alignItems: 'center' }}>
-                          {msg.status === 'sent' ? (
+                          {msg.status === 'sent' || msg.status === 'unconfirmed' ? (
                             <Check size={14} opacity={0.6} />
                           ) : msg.status === 'delivered' ? (
                             <CheckCheck size={14} opacity={0.6} />
@@ -4536,11 +4753,11 @@ Thank you!`
               <button onClick={() => startPrivateInvite(roomId, remoteUsername, 'room-join')}>Request chat</button>
             </div>
           )}
-          {viewMode === 'private' && status === 'connected' && !directReady && (
+          {viewMode === 'private' && status === 'connected' && !directReady && !mqttReady && (
             <div className="room-notice" role="status">Reconnecting to your private chat…</div>
           )}
           {/* Chat Input */}
-          {(viewMode === 'public' || (viewMode === 'private' && status === 'connected' && directReady)) && (
+          {(viewMode === 'public' || (viewMode === 'private' && status === 'connected' && (directReady || mqttReady))) && (
             <div className="chat-input-area" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
               {replyingTo && (
                 <div className="reply-context" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
@@ -4694,7 +4911,7 @@ Thank you!`
               setViewMode('private');
             }}>
               <Lock size={24} />
-              Private Space
+              Private Space {privateUnread > 0 && <span className="requests-badge-pill">{privateUnread}</span>}
             </button>
           </nav>
         </div>

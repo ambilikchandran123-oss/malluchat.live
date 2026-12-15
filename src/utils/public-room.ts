@@ -6,6 +6,7 @@ const topic = 'https://ntfy.sh/malluchat_global_room_v4';
 const historyUrl = server ? server + '/api/messages' : topic + '/json?poll=1&since=24h';
 const socketUrl = (server || topic).replace(/^http/, 'ws') + '/ws';
 export const POST_URL = server ? historyUrl : topic;
+export const USE_WORLD_PEERS = !server;
 
 export type RoomState = 'loading' | 'online' | 'retrying';
 
@@ -32,13 +33,14 @@ export function subscribePublicRoom(
   let reconnect: ReturnType<typeof setTimeout> | undefined;
   let handshake: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
+  let wsFailures = 0;
   const requests = new Set<AbortController>();
   const attachments = new Set<string>();
 
   async function fetchText(url: string) {
     const controller = new AbortController();
     requests.add(controller);
-    const timer = setTimeout(() => controller.abort(), 10000);
+    const timer = setTimeout(() => controller.abort(), server ? 10000 : 4500);
     try {
       const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
       if (!response.ok) throw new Error('Chat service HTTP ' + response.status);
@@ -87,7 +89,7 @@ export function subscribePublicRoom(
     clearTimeout(retry);
     retry = undefined;
     if (stopped || (synced && ws?.readyState === WebSocket.OPEN)) return;
-    retry = setTimeout(sync, synced ? 15000 : Math.min(5000 * 2 ** Math.min(failures, 3), 40000));
+    retry = setTimeout(sync, synced ? 15000 : Math.min(5000 * 2 ** Math.min(failures, 3), 60000));
   }
 
   async function sync() {
@@ -134,9 +136,10 @@ export function subscribePublicRoom(
     ws = socket;
     handshake = setTimeout(() => {
       if (socket.readyState === WebSocket.CONNECTING) socket.close();
-    }, 12000);
+    }, server ? 12000 : 7000);
     socket.onopen = () => {
       clearTimeout(handshake);
+      wsFailures = 0;
       // Catch messages missed between the HTTP snapshot and socket registration.
       if (lastSync || failures) void sync();
     };
@@ -150,7 +153,9 @@ export function subscribePublicRoom(
       if (stopped) return;
       clearTimeout(handshake);
       ws = undefined;
-      reconnect = setTimeout(connect, 5000);
+      wsFailures = Math.min(wsFailures + 1, 4);
+      const delay = server ? 5000 : Math.min(5000 * 2 ** (wsFailures - 1), 30000);
+      reconnect = setTimeout(connect, delay);
       if (synced && !retry) scheduleSync();
     };
     socket.onerror = () => socket.close();

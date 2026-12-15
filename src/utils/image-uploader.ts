@@ -1,4 +1,3 @@
-
 /**
  * Ultra-Reliable Media Uploader & Processor for MalluChat
  * - Client-side downscaling/compression (fast mobile uploads & small payloads)
@@ -8,6 +7,7 @@
 
 const MEDIA_UPLOAD_ENDPOINT = 'https://ntfy.sh/malluchat_media_v1';
 const IMAGE_EXT_REGEX = /\.(png|jpe?g|gif|webp|avif|bmp|svg|heic|heif)$/i;
+let mediaUploadDisabledUntil = 0;
 
 export const isLocalServerEnvironment = (): boolean => {
   if (typeof window === 'undefined') return false;
@@ -167,10 +167,11 @@ export const uploadMediaBlob = async (
   filename: string,
   options?: { timeoutMs?: number; skipInLocalDev?: boolean }
 ): Promise<string> => {
-  const timeoutMs = options?.timeoutMs ?? 12000;
+  const timeoutMs = options?.timeoutMs ?? 3500;
   const skipInLocalDev = options?.skipInLocalDev ?? true;
 
   if (!blob || blob.size === 0) return '';
+  if (Date.now() < mediaUploadDisabledUntil) return '';
   if (skipInLocalDev && isLocalServerEnvironment() && blob.size <= 1024 * 1024) {
     return '';
   }
@@ -208,6 +209,7 @@ export const uploadMediaBlob = async (
     }
     return '';
   } catch (err) {
+    mediaUploadDisabledUntil = Date.now() + 60000;
     console.warn('Media upload failed, falling back to inline data:', err);
     return '';
   } finally {
