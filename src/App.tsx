@@ -10,18 +10,13 @@ import { motion } from 'framer-motion';
 import { GifPickerModal } from './components/GifPickerModal';
 import { TwingleChatAdCard } from './components/TwingleChatAdCard';
 import { processImageAttachment, uploadOrCompressImage, uploadMediaBlob, blobToDataUrl } from './utils/image-uploader';
+import { HISTORY_WINDOW, PUBLIC_KEY, hasMessageFields, isPublicChatMessage, mergeMessages, readHistory, recentPrivateChats, safeSaveMessages } from './utils/chat-history';
+import { POST_URL, subscribePublicRoom, type RoomState } from './utils/public-room';
 import './index.css';
 
 // Mock UI sounds
 const sentSound = new Audio('/sent.mp3');
 const receivedSound = new Audio('/received.mp3');
-
-const isDev = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const localOrigin = typeof window !== 'undefined' && window.location.origin ? window.location.origin : 'http://localhost:3000';
-const localWs = typeof window !== 'undefined' ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/ws` : 'ws://localhost:3000/ws';
-const BACKEND_URL = isDev ? localOrigin : 'https://ntfy.sh/malluchat_global_room_v4';
-const WS_URL = isDev ? localWs : 'wss://ntfy.sh/malluchat_global_room_v4/ws';
-const POST_URL = isDev ? `${BACKEND_URL}/api/messages` : BACKEND_URL;
 
 const GoogleAdMessage = () => {
   useEffect(() => {
@@ -45,79 +40,6 @@ const GoogleAdMessage = () => {
 
 
 
-
-export const isPublicChatMessage = (m: any): boolean => {
-  if (!m) return false;
-  if (m.isPrivate || m.recipientId) return false;
-  if (['public-invite', 'accept', 'decline', 'typing_start', 'typing_stop', 'read', 'delivered', 'match_searching', 'random_match_handshake'].includes(m.type)) {
-    return false;
-  }
-  if (!['text', 'voice', 'gif', 'image', 'ad', 'twingle-ad'].includes(m.type)) {
-    return false;
-  }
-  if (m.type === 'text' && (!m.text || !m.text.trim())) return false;
-  if (m.type === 'image' && !m.imageUrl && !m.thumbUrl) return false;
-  if (m.type === 'voice' && !m.voiceBlob) return false;
-  if (m.type === 'gif' && !m.gifUrl) return false;
-
-  return true;
-};
-
-const safeSaveMessages = (key: string, items: any[]) => {
-  const persistable = items.filter((m) => m?.type !== 'twingle-ad');
-  try {
-    localStorage.setItem(key, JSON.stringify(persistable));
-  } catch {
-    try {
-      localStorage.setItem(key, JSON.stringify(persistable.slice(-40)));
-    } catch {
-      // Ignore storage failures in restricted or full storage environments
-    }
-  }
-};
-
-const clearOldMessages = () => {
-  const now = Date.now();
-  const limit = 86400000; // 24 hours in milliseconds
-
-  // 1. Clean public messages
-  const publicStored = localStorage.getItem('malluchat_public_messages');
-  if (publicStored) {
-    try {
-      const parsed = JSON.parse(publicStored);
-      const filtered = parsed.filter((m: any) => isPublicChatMessage(m) && now - m.timestamp < limit);
-      safeSaveMessages('malluchat_public_messages', filtered);
-    } catch (e) {
-      localStorage.removeItem('malluchat_public_messages');
-    }
-  }
-
-  // 2. Clean private messages
-  const keysToProcess: string[] = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (key && key.startsWith('malluchat_private_messages_')) {
-      keysToProcess.push(key);
-    }
-  }
-
-  keysToProcess.forEach(key => {
-    const stored = localStorage.getItem(key);
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        const filtered = parsed.filter((m: any) => now - m.timestamp < limit);
-        if (filtered.length === 0) {
-          localStorage.removeItem(key);
-        } else {
-          safeSaveMessages(key, filtered);
-        }
-      } catch (e) {
-        localStorage.removeItem(key);
-      }
-    }
-  });
-};
 
 const KOCHI_SUB_LOCS = ['Kakkanad', 'Edappally', 'Kaloor', 'Fort Kochi', 'Kalamassery', 'Palarivattom', 'Vytilla', 'Aluva', 'Cheranallur', 'Tripunithura', 'Panampilly Nagar', 'Kadavanthra', 'Vennala', 'Elamakkara', 'Maradu', 'Thevara'];
 const CALICUT_SUB_LOCS = ['Elathur', 'Beypore', 'Nallalam', 'Chevayur', 'Kovoor', 'Pantheerankavu', 'Thondayad', 'Mankave', 'Kallayi', 'Vellimadukunnu', 'Nadakkavu', 'Pottammal', 'Karaparamba', 'Kottooli', 'Chevarambalam'];
@@ -396,6 +318,32 @@ export const formatRequestTime = (timestamp: number) => {
   return `${mins}m ago`;
 };
 
+function SponsoredText({ text }: { text: string }) {
+  // Preserve links from the ad composer without injecting HTML from the feed.
+  const link = /^<a href="(https?:\/\/[^"\s]+)"[^>]*>([\s\S]*)<\/a>$/i.exec(text);
+  return link ? <a href={link[1]} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>{link[2]}</a> : text;
+}
+
+function SavedChats({ onOpen }: { onOpen: (id: string, name: string) => void }) {
+  const [chats, setChats] = useState(() => recentPrivateChats());
+  useEffect(() => {
+    const timer = setInterval(() => setChats(recentPrivateChats(true)), 60000);
+    return () => clearInterval(timer);
+  }, []);
+  if (!chats.length) return null;
+  return (
+    <section className="saved-chats">
+      <h4>Recent chats on this device</h4>
+      {chats.map(chat => (
+        <button key={chat.peerId} onClick={() => onOpen(chat.peerId, chat.name)}>
+          <span>{chat.name}</span>
+          <small>{formatRequestTime(chat.timestamp)}</small>
+        </button>
+      ))}
+    </section>
+  );
+}
+
 export default function App() {
   const [viewMode, setViewMode] = useState<'private' | 'public' | 'random'>('public');
   const [username, setUsername] = useState<string>(() => {
@@ -460,8 +408,14 @@ export default function App() {
   const localVideoRef = useRef<HTMLVideoElement>(null);
   const remoteVideoRef = useRef<HTMLVideoElement>(null);
 
-  // Fake accurate-looking live users count starting at 400
-  const [liveUsers, setLiveUsers] = useState<number>(400);
+  const [liveUsers, setLiveUsers] = useState<number | null>(null);
+  const [roomState, setRoomState] = useState<RoomState>('loading');
+  const refreshRoom = useRef<() => void>(() => {});
+  const [signalingReady, setSignalingReady] = useState(false);
+  const [directReady, setDirectReady] = useState(false);
+  const publicStatus = roomState === 'retrying' ? 'History unavailable'
+    : roomState === 'loading' ? 'Loading history…'
+    : liveUsers === null ? 'Public room' : `${liveUsers} online`;
 
   // Private Chat States
   const [roomId, setRoomId] = useState<string>('');
@@ -472,21 +426,7 @@ export default function App() {
   const [inputText, setInputText] = useState<string>('');
 
   // Public Chat States
-  const [publicMessages, setPublicMessages] = useState<any[]>(() => {
-    const stored = localStorage.getItem('malluchat_public_messages');
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored);
-        const now = Date.now();
-        return parsed.filter(
-          (m: any) => m?.type !== 'twingle-ad' && isPublicChatMessage(m) && now - m.timestamp < 86400000
-        );
-      } catch (e) {
-        return [];
-      }
-    }
-    return [];
-  });
+  const [publicMessages, setPublicMessages] = useState<any[]>(() => readHistory(PUBLIC_KEY));
   const [publicInput, setPublicInput] = useState<string>('');
 
   // GIF & Image states
@@ -568,23 +508,8 @@ export default function App() {
   };
 
   const loadPrivateHistory = (peerId: string) => {
-    if (!peerId) return;
-    const stored = localStorage.getItem(`malluchat_private_messages_${peerId}`);
-    if (!stored) return;
-    try {
-      const parsed = JSON.parse(stored);
-      const now = Date.now();
-      const filtered = parsed.filter((m: any) => now - m.timestamp < 86400000);
-      setMessages(prev => {
-        const map = new Map();
-        filtered.forEach((m: any) => map.set(m.id, m));
-        prev.forEach((m: any) => map.set(m.id, m));
-        return Array.from(map.values()).sort((a: any, b: any) => a.timestamp - b.timestamp);
-      });
-      safeSaveMessages(`malluchat_private_messages_${peerId}`, filtered);
-    } catch {
-      // Keep in-memory messages if storage fails to parse
-    }
+    const saved = readHistory(`malluchat_private_messages_${peerId}`);
+    setMessages(prev => mergeMessages(prev, saved));
   };
 
   const sendPrivateMessage = (msgPayload: any) => {
@@ -601,14 +526,12 @@ export default function App() {
       timestamp: msgPayload.timestamp || Date.now()
     };
 
-    const p2pSent = peerEngine.sendMessage(fullMsg, targetPeerId);
-    if (!p2pSent) {
-      fetch(POST_URL, {
-        method: 'POST',
-        body: JSON.stringify(fullMsg)
-      }).catch(err => console.error("Private message relay failed:", err));
+    // Never forward a private payload to the public room when WebRTC drops.
+    const sent = peerEngine.sendMessage(fullMsg, targetPeerId);
+    if (!sent && ['text', 'voice', 'image', 'gif'].includes(fullMsg.type)) {
+      alert('Private connection unavailable. Your message was not sent. Please reconnect and try again.');
     }
-    return true;
+    return sent;
   };
 
   const addIncomingChatRequest = (req: { senderId: string, senderName: string, conn?: any }) => {
@@ -661,16 +584,22 @@ export default function App() {
       try { req.conn.close(); } catch (_) {}
     }
     peerEngine.sendDeclineRequest(req.senderId, { type: 'decline', senderName: usernameRef.current });
-    sendPrivateMessage({
-      id: uuidv4(),
-      type: 'decline',
-      recipientId: req.senderId,
-      senderName: usernameRef.current,
-      senderId: myIdRef.current || peerEngine.id
-    });
+  };
+
+  // Accept only over the selected WebRTC channel, even if the user taps before it opens.
+  const acceptChannel = (conn: NonNullable<IncomingChatRequest['conn']>) => {
+    const acknowledge = () => {
+      if (peerEngine.connection === conn && activePrivatePeerIdRef.current === conn.peer) {
+        sendPrivateMessage({ id: uuidv4(), type: 'accept', recipientId: conn.peer });
+      }
+    };
+    peerEngine.setupConnection(conn);
+    if (conn.open) acknowledge();
+    else conn.once('open', acknowledge);
   };
 
   const handleAcceptRequest = (req: IncomingChatRequest) => {
+    if (!req.conn) return;
     const senderPeerId = req.senderId;
     const senderName = req.senderName || 'User';
     const isSwitchingPeer = Boolean(activePrivatePeerIdRef.current && activePrivatePeerIdRef.current !== senderPeerId);
@@ -681,7 +610,7 @@ export default function App() {
       privateConnectionTimeoutRef.current = null;
     }
 
-    if (isSwitchingPeer) {
+    if (isSwitchingPeer || statusRef.current !== 'connected') {
       setMessages([]);
     }
 
@@ -703,35 +632,8 @@ export default function App() {
       }
     });
 
-    const acceptPayload = {
-      id: uuidv4(),
-      senderId: myIdRef.current || peerEngine.id,
-      senderName: usernameRef.current || 'User',
-      recipientId: senderPeerId,
-      type: 'accept',
-      timestamp: Date.now()
-    };
-
-    // Establish peer connection and ensure accept signal delivers both on open and via relay fallback
-    if (req.conn) {
-      const incomingConn = req.conn;
-      if (!incomingConn.open) {
-        incomingConn.once('open', () => {
-          peerEngine.sendMessage(acceptPayload as any, senderPeerId);
-        });
-      }
-      peerEngine.setupConnection(incomingConn);
-    } else if (senderPeerId && !peerEngine.isPeerConnected(senderPeerId)) {
-      peerEngine.connectToPeer(senderPeerId, {
-        senderName: usernameRef.current,
-        peerId: myIdRef.current || peerEngine.id,
-        type: 'accept'
-      });
-    }
-
-    setTimeout(() => {
-      sendPrivateMessage(acceptPayload);
-    }, 100);
+    setDirectReady(false);
+    acceptChannel(req.conn);
 
     setIncomingRequests([]);
     setShowRequestsModal(false);
@@ -767,32 +669,11 @@ export default function App() {
   }, []);
 
   const processPrivatePayload = (msg: any) => {
-    if (!msg) return;
+    if (!msg || (msg.senderName != null && typeof msg.senderName !== 'string')) return;
     const currentActivePeer = activePrivatePeerIdRef.current;
 
-    if (msg.type === 'public-invite') {
-      if (currentActivePeer && msg.senderId === currentActivePeer && statusRef.current === 'connected') {
-        return;
-      }
-      addIncomingChatRequest({
-        senderId: msg.senderId,
-        senderName: msg.senderName,
-        conn: null
-      });
-      return;
-    }
-
-    // Ignore session signals from unrelated peers while connected or connecting to someone specific
-    if (currentActivePeer && msg.senderId && msg.senderId !== currentActivePeer) {
-      return;
-    }
-
-    if (msg.senderId && msg.senderId !== (myIdRef.current || peerEngine.id)) {
-      if (!currentActivePeer && statusRef.current === 'disconnected' && !['call_decline', 'decline', 'call_end', 'chat_leave'].includes(msg.type)) {
-        activePrivatePeerIdRef.current = msg.senderId;
-        setActivePrivatePeerId(msg.senderId);
-      }
-    }
+    if (!currentActivePeer || msg.senderId !== currentActivePeer) return;
+    if (statusRef.current === 'connecting' && !['accept', 'decline'].includes(msg.type)) return;
 
     if (msg.type === 'user_info') {
       if (msg.senderName && (!remoteUsername || remoteUsername === 'User' || remoteUsername === currentActivePeer)) {
@@ -802,6 +683,8 @@ export default function App() {
     }
 
     if (msg.type === 'accept') {
+      if (statusRef.current !== 'connecting') return;
+      setDirectReady(true);
       if (privateConnectionTimeoutRef.current) {
         clearTimeout(privateConnectionTimeoutRef.current);
         privateConnectionTimeoutRef.current = null;
@@ -995,6 +878,7 @@ export default function App() {
       return;
     }
     if (msg.type === 'reaction') {
+      if (msg.reaction != null && typeof msg.reaction !== 'string') return;
       setMessages(prev => {
         const updated = prev.map(m => m.id === msg.targetId ? { ...m, reaction: msg.reaction } : m);
         const peerId = activePrivatePeerIdRef.current;
@@ -1007,6 +891,7 @@ export default function App() {
     }
 
     if (msg.type === 'text' || msg.type === 'voice' || msg.type === 'gif' || msg.type === 'image') {
+      if (!hasMessageFields(msg)) return;
       setRemoteTyping(false);
       setMessages(prev => {
         if (prev.some(m => m.id === msg.id)) return prev;
@@ -1189,16 +1074,6 @@ export default function App() {
 
     locateUser();
   }, [viewMode]);
-
-  useEffect(() => {
-    // Pulse Live Users Count
-    const interval = setInterval(() => {
-      setLiveUsers(prev => Math.max(375, prev + Math.floor(Math.random() * 5) - 2));
-    }, 7000);
-    return () => clearInterval(interval);
-  }, []);
-
-
 
   // Call duration timer effect (runs for both real peer and demo calls)
   useEffect(() => {
@@ -1757,174 +1632,14 @@ Thank you!`
 
     let isUnmounted = false;
 
-    // Resolve both inline JSON envelopes and >4KB ntfy.sh attachment.json envelopes
-    const resolveNtfyPayload = async (envelope: any): Promise<any | null> => {
-      if (!envelope) return null;
-      if (typeof envelope.message === 'string') {
-        try {
-          const parsedMsg = JSON.parse(envelope.message);
-          if (parsedMsg && typeof parsedMsg === 'object') {
-            return parsedMsg;
-          }
-        } catch {
-          // Non-JSON message text — check for attachment.json below
-        }
-      }
-      const attUrl = envelope.attachment?.url;
-      const attName = String(envelope.attachment?.name || '').toLowerCase();
-      const attType = String(envelope.attachment?.type || '').toLowerCase();
-      if (
-        typeof attUrl === 'string' &&
-        attUrl.startsWith('https://') &&
-        (attName.endsWith('.json') || attType === 'application/json')
-      ) {
-        try {
-          const res = await fetch(attUrl);
-          if (!res.ok || isUnmounted) return null;
-          const parsedAtt = await res.json();
-          if (parsedAtt && typeof parsedAtt === 'object') {
-            return parsedAtt;
-          }
-        } catch {
-          // Ignore malformed or expired attachment payload
-        }
-      }
-      return null;
-    };
-
-    const handleIncomingRoomPayload = (payload: any) => {
-      if (!payload || isUnmounted) return;
-      if (payload.isPrivate) {
-        const currentMyId = myIdRef.current || peerEngine.id;
-        const isTargetedToMe = Boolean(
-          payload.recipientId &&
-          currentMyId &&
-          payload.recipientId === currentMyId
-        );
-        const isFromActivePeerWithoutRecipient = Boolean(
-          !payload.recipientId &&
-          payload.senderId &&
-          activePrivatePeerIdRef.current &&
-          payload.senderId === activePrivatePeerIdRef.current &&
-          viewModeRef.current === 'private'
-        );
-        if ((isTargetedToMe || isFromActivePeerWithoutRecipient) && payload.senderId !== currentMyId) {
-          processPrivatePayload(payload);
-        }
-        return;
-      }
-
-      if (isPublicChatMessage(payload)) {
-        setPublicMessages(prev => {
-          if (prev.find(m => m.id === payload.id)) return prev;
-          const updated = [...prev, payload].filter(isPublicChatMessage);
-          safeSaveMessages('malluchat_public_messages', updated);
-          return updated;
-        });
-      }
-    };
-
-    // Fetch cached messages from our hosted backend to load history
-    const fetchHistoryUrl = isDev
-      ? `${BACKEND_URL}/api/messages`
-      : 'https://ntfy.sh/malluchat_global_room_v4/json?poll=1';
-
-    fetch(fetchHistoryUrl)
-      .then(res => isDev ? res.json() : res.text())
-      .then(async (data) => {
-        if (isUnmounted) return;
-        let messages: any[] = [];
-        if (isDev) {
-          if (Array.isArray(data)) messages = data;
-        } else {
-          // Parse JSON Lines from ntfy, including attachment.json payloads >4KB
-          const envelopes = (data as string)
-            .split('\n')
-            .filter(line => line.trim() !== '')
-            .map(line => {
-              try {
-                const parsed = JSON.parse(line);
-                return parsed?.event === 'message' ? parsed : null;
-              } catch {
-                return null;
-              }
-            })
-            .filter((env): env is any => env !== null);
-
-          const resolved = await Promise.all(envelopes.map(resolveNtfyPayload));
-          messages = resolved.filter((m): m is any => m !== null);
-        }
-
-        if (!isUnmounted && messages.length > 0) {
-          const chatOnlyMessages = messages.filter(m => isPublicChatMessage(m));
-          if (chatOnlyMessages.length > 0) {
-            setPublicMessages(prev => {
-              const newMsgs = chatOnlyMessages.filter(fm => !prev.some(pm => pm.id === fm.id));
-              if (newMsgs.length === 0) return prev;
-              const updated = [...prev, ...newMsgs].filter(isPublicChatMessage).sort((a, b) => a.timestamp - b.timestamp);
-              safeSaveMessages('malluchat_public_messages', updated);
-              return updated;
-            });
-          }
-        }
-      })
-      .catch(err => console.error("Failed to load message history:", err));
-
-
-
-    // Setup Global Public Chat via custom WebSocket with auto-reconnect
-    let ws: WebSocket | null = null;
-    let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
-
-    const connectWebSocket = () => {
-      if (isUnmounted) return;
-      if (reconnectTimeout) {
-        clearTimeout(reconnectTimeout);
-        reconnectTimeout = null;
-      }
-      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-        return;
-      }
-
-      const currentWs = new WebSocket(WS_URL);
-      ws = currentWs;
-
-      currentWs.onmessage = (event) => {
-        try {
-          const data = JSON.parse(event.data);
-          if (data.event === 'user_count') {
-            setLiveUsers(400 + (data.count || 0));
-            return;
-          }
-          if (data.event === 'message') {
-            resolveNtfyPayload(data)
-              .then((payload) => {
-                if (payload) {
-                  handleIncomingRoomPayload(payload);
-                }
-              })
-              .catch(() => { });
-          }
-        } catch { }
-      };
-
-      currentWs.onclose = () => {
-        if (ws !== currentWs) return;
-        ws = null;
-        if (!isUnmounted) {
-          console.log("WebSocket disconnected. Reconnecting in 3 seconds...");
-          reconnectTimeout = setTimeout(connectWebSocket, 3000);
-        }
-      };
-
-      currentWs.onerror = (err) => {
-        if (ws !== currentWs) return;
-        console.error("WebSocket error:", err);
-        currentWs.close();
-      };
-    };
-
-    connectWebSocket();
+    const room = subscribePublicRoom(batch => {
+      setPublicMessages(prev => {
+        const merged = mergeMessages(prev, batch);
+        if (merged !== prev) safeSaveMessages(PUBLIC_KEY, merged);
+        return merged;
+      });
+    }, setRoomState, setLiveUsers);
+    refreshRoom.current = room.refresh;
 
     const scheduleP2PReconnect = (immediate = false) => {
       if (isUnmounted) return;
@@ -1968,7 +1683,7 @@ Thank you!`
 
     const handleResumeConnection = () => {
       if (isUnmounted) return;
-      connectWebSocket();
+      room.refresh();
       peerEngine.ensureSignalingConnected();
       if (statusRef.current === 'connected' && activePrivatePeerIdRef.current && !peerEngine.isPeerConnected(activePrivatePeerIdRef.current)) {
         scheduleP2PReconnect(true);
@@ -1991,36 +1706,39 @@ Thank you!`
     window.addEventListener('pageshow', handlePageShow);
     document.addEventListener('visibilitychange', handleVisibilityChange);
 
-    // Setup PeerJS for Private Chat only if not initialized
-    if (!peerEngine.peer || peerEngine.peer.destroyed) {
+    // React StrictMode can mount, clean up, then immediately mount again.
+    // Do not register the same room code twice during that cycle.
+    queueMicrotask(() => {
+      if (isUnmounted) return;
       peerEngine.initialize(
-        (id) => {
+        id => {
           myIdRef.current = id;
           setMyId(id);
+          setSignalingReady(true);
         },
         (err: any) => {
-          console.error("PeerJS Error:", err);
-          if (err?.type === 'peer-unavailable') {
-            console.warn("PeerJS peer-unavailable; falling back to server relay channel");
+          if (err?.type !== 'peer-unavailable') console.warn('PeerJS:', err?.type);
+          if (err?.type === 'peer-unavailable' && statusRef.current === 'connecting' &&
+              err.message?.endsWith(activePrivatePeerIdRef.current)) {
+            if (privateConnectionTimeoutRef.current) clearTimeout(privateConnectionTimeoutRef.current);
+            peerEngine.disconnectChat();
+            statusRef.current = 'disconnected';
+            activePrivatePeerIdRef.current = '';
+            setActivePrivatePeerId('');
+            setStatus('disconnected');
+            alert('This room is offline. Ask your friend to open Private Space and check their code.');
           }
         },
-        (assignedId) => {
+        assignedId => {
           myIdRef.current = assignedId;
           setMyId(assignedId);
         }
       );
-    } else if (peerEngine.id) {
-      myIdRef.current = peerEngine.id;
-      setMyId(peerEngine.id);
-    }
+    });
+    peerEngine.onSignalingLost = () => setSignalingReady(false);
 
     peerEngine.onConnected = () => {
       clearP2PReconnect();
-      if (privateConnectionTimeoutRef.current) {
-        clearTimeout(privateConnectionTimeoutRef.current);
-        privateConnectionTimeoutRef.current = null;
-      }
-
       const remotePeerId = peerEngine.connection?.peer;
       const isPendingIncomingFromThisPeer = remotePeerId
         ? incomingRequestsRef.current.some(r => r.senderId === remotePeerId)
@@ -2033,11 +1751,12 @@ Thank you!`
       }
 
       // If we are the initiator/connector in a private space, we wait for the recipient to send us the 'accept' signal!
-      if (viewModeRef.current === 'private' && statusRef.current === 'connecting') {
+      if (statusRef.current === 'connecting') {
         console.log("Private connection opened; waiting for accept signal from the other peer");
         return;
       }
 
+      setDirectReady(true);
       statusRef.current = 'connected';
       setStatus('connected');
 
@@ -2104,14 +1823,14 @@ Thank you!`
     };
 
     peerEngine.onDisconnected = () => {
-      console.warn("PeerEngine P2P DataConnection closed. Seamlessly continuing via backend relay...");
+      setDirectReady(false);
       if (statusRef.current === 'connected' && activePrivatePeerIdRef.current) {
         scheduleP2PReconnect(false);
       }
     };
 
     peerEngine.onConnectionRequest = (conn, metadata) => {
-      const senderId = (typeof metadata?.peerId === 'string' && metadata.peerId) ? metadata.peerId : conn.peer;
+      const senderId = conn.peer;
       const senderName = (typeof metadata?.senderName === 'string' && metadata.senderName) ? metadata.senderName : 'Anonymous';
 
       if (metadata?.type === 'decline') {
@@ -2138,7 +1857,14 @@ Thank you!`
       if (statusRef.current === 'connected' && activePrivatePeerIdRef.current && senderId === activePrivatePeerIdRef.current) {
         clearP2PReconnect();
         setIncomingRequests(prev => prev.filter(r => r.senderId !== senderId));
-        peerEngine.setupConnection(conn);
+        if (metadata?.type === 'reconnect') peerEngine.setupConnection(conn);
+        else acceptChannel(conn);
+        return;
+      }
+
+      if (metadata?.type === 'reconnect' && statusRef.current !== 'connected') {
+        // A closed room must not keep sending new requests after a reload.
+        conn.close();
         return;
       }
 
@@ -2155,7 +1881,7 @@ Thank you!`
       // Auto remove pending request if caller closes before acceptance (ignore if already promoted to active connection)
       conn.on('close', () => {
         if (peerEngine.connection !== conn) {
-          setIncomingRequests(prev => prev.filter(r => r.senderId !== senderId));
+          setIncomingRequests(prev => prev.filter(r => r.conn !== conn));
         }
       });
 
@@ -2238,30 +1964,31 @@ Thank you!`
     return () => {
       isUnmounted = true;
       clearP2PReconnect();
-      if (reconnectTimeout) clearTimeout(reconnectTimeout);
+      room.stop();
       window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('online', handleResumeConnection);
       window.removeEventListener('pageshow', handlePageShow);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       peerEngine.destroy();
-      if (ws) ws.close();
+      if (privateConnectionTimeoutRef.current) clearTimeout(privateConnectionTimeoutRef.current);
     };
   }, []);
 
   useEffect(() => {
     // Run cleanup on mount
-    clearOldMessages();
+    readHistory(PUBLIC_KEY, true);
+    recentPrivateChats(true);
 
     // Periodic cleanup of state & storage (every 10 seconds)
     const interval = setInterval(() => {
       const now = Date.now();
-      const limit = 86400000;
+      const limit = HISTORY_WINDOW;
 
       // Filter publicMessages state
       setPublicMessages(prev => {
         const filtered = prev.filter(m => now - m.timestamp < limit);
         if (filtered.length !== prev.length) {
-          safeSaveMessages('malluchat_public_messages', filtered);
+          safeSaveMessages(PUBLIC_KEY, filtered);
         }
         return filtered;
       });
@@ -2504,6 +2231,11 @@ Thank you!`
     }
   }, [remoteStream, peerEngine.localStream, inCall, viewMode, remoteCameraStatus, isCameraOff, isSwappedVideo, isSpeakerMuted]);
 
+  useEffect(() => {
+    setReplyingTo(null);
+    setRemoteTyping(false);
+  }, [viewMode, activePrivatePeerId]);
+
   const handleStartTyping = () => {
     if (viewMode !== 'private' || status !== 'connected') return;
     const targetPeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
@@ -2612,6 +2344,8 @@ Thank you!`
         setRecordingTime(0);
       };
 
+      const recordingRoom = viewModeRef.current;
+      const recordingPeer = activePrivatePeerIdRef.current;
       mediaRecorder.onstop = async () => {
         stream.getTracks().forEach(t => t.stop());
         recordingStreamRef.current = null;
@@ -2638,8 +2372,12 @@ Thank you!`
 
         setIsSendingVoice(true);
         try {
-          const uploadedUrl = await uploadMediaBlob(audioBlob, `voice_${uuidv4().substring(0, 8)}.${extension}`);
+          const uploadedUrl = recordingRoom === 'private' ? '' : await uploadMediaBlob(audioBlob, `voice_${uuidv4().substring(0, 8)}.${extension}`);
           const voicePayloadSrc = uploadedUrl || await blobToDataUrl(audioBlob);
+          if (recordingRoom !== viewModeRef.current || recordingPeer !== activePrivatePeerIdRef.current) {
+            alert('The conversation changed. Voice note not sent.');
+            return;
+          }
           const replySnapshot = replyingToRef.current;
 
           const baseMsg: any = {
@@ -2657,20 +2395,11 @@ Thank you!`
           if (viewModeRef.current === 'public') {
             setPublicMessages(prev => {
               const updated = [...prev, baseMsg];
-              safeSaveMessages('malluchat_public_messages', updated);
+              safeSaveMessages(PUBLIC_KEY, updated);
               return updated;
             });
 
-            fetch(POST_URL, {
-              method: 'POST',
-              body: JSON.stringify(baseMsg)
-            })
-              .then((res) => {
-                if (!res.ok) {
-                  console.warn('Public voice message publish returned HTTP', res.status);
-                }
-              })
-              .catch(() => { });
+            void publishPublic(baseMsg);
             sentSound.play().catch(() => { });
           } else {
             const remotePeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
@@ -2685,7 +2414,7 @@ Thank you!`
               status: 'sent'
             };
 
-            sendPrivateMessage(privateVoiceMsg);
+            if (!sendPrivateMessage(privateVoiceMsg)) return;
 
             setMessages(prev => {
               const updated = [...prev, privateVoiceMsg];
@@ -2743,8 +2472,10 @@ Thank you!`
 
   const startPrivateInvite = (targetId: string, targetName: string, inviteType: 'public-invite' | 'room-join') => {
     const localPeerId = myIdRef.current || peerEngine.id;
+    if (targetId === localPeerId) return alert('You cannot private chat with yourself!');
+    setDirectReady(false);
     clearP2PReconnect();
-    if (activePrivatePeerIdRef.current && activePrivatePeerIdRef.current !== targetId) {
+    if (activePrivatePeerIdRef.current !== targetId) {
       setMessages([]);
     }
 
@@ -2761,12 +2492,6 @@ Thank you!`
       senderName: usernameRef.current || username,
       peerId: localPeerId,
       type: inviteType
-    });
-
-    sendPrivateMessage({
-      id: uuidv4(),
-      type: 'public-invite',
-      recipientId: targetId
     });
 
     if (privateConnectionTimeoutRef.current) clearTimeout(privateConnectionTimeoutRef.current);
@@ -2786,7 +2511,7 @@ Thank you!`
   };
 
   const goPrivate = (isHost: boolean) => {
-    if (!username) return alert("Please enter a username first");
+    if (!username) { setShowLoginModal(true); return; }
     if (!isHost) {
       const targetId = roomId.trim().toUpperCase();
       if (!targetId) return alert("Enter Room ID to join");
@@ -2799,7 +2524,7 @@ Thank you!`
   };
 
   const requestPrivateChat = (remoteId: string, remoteName: string) => {
-    if (!username) return alert("Please enter a username first");
+    if (!username) { setShowLoginModal(true); return; }
     if (!remoteId) return alert("This user has an invalid connection ID.");
     if (remoteId === (myIdRef.current || peerEngine.id)) return alert("You cannot private chat with yourself!");
 
@@ -2831,7 +2556,7 @@ Thank you!`
       replyText: replyingTo?.text || "Voice/Image"
     };
 
-    sendPrivateMessage(msg);
+    if (!sendPrivateMessage(msg)) return;
 
     setMessages(prev => {
       const updated = [...prev, { ...msg, senderId, senderName: username }];
@@ -2849,6 +2574,40 @@ Thank you!`
     }
     sentSound.play().catch(() => { });
     scrollToBottom(true);
+  };
+
+  const publishPublic = async (message: any) => {
+    if (!isPublicChatMessage(message)) return false;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    const { localFailure: _localFailure, ...payload } = message;
+    try {
+      const response = await fetch(POST_URL, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error('Public message was not accepted');
+      return true;
+    } catch {
+      setPublicMessages(prev => {
+        const updated = prev.map(m => m.id === message.id ? { ...m, localFailure: true } : m);
+        safeSaveMessages(PUBLIC_KEY, updated);
+        return updated;
+      });
+      return false;
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
+  const retryPublic = (message: any) => {
+    setPublicMessages(prev => {
+      const updated = prev.map(m => m.id === message.id ? { ...m, localFailure: false } : m);
+      safeSaveMessages(PUBLIC_KEY, updated);
+      return updated;
+    });
+    void publishPublic(message);
   };
 
   const handleSendPublic = () => {
@@ -2869,13 +2628,10 @@ Thank you!`
 
     setPublicMessages(prev => {
       const updated = [...prev, msg];
-      safeSaveMessages('malluchat_public_messages', updated);
+      safeSaveMessages(PUBLIC_KEY, updated);
       return updated;
     });
-    fetch(POST_URL, {
-      method: 'POST',
-      body: JSON.stringify(msg)
-    }).catch(() => { });
+    void publishPublic(msg);
 
     setPublicInput('');
     setReplyingTo(null);
@@ -2905,15 +2661,12 @@ Thank you!`
       const publicMsg = { ...msg, senderId, senderName: username };
       setPublicMessages(prev => {
         const updated = [...prev, publicMsg];
-        safeSaveMessages('malluchat_public_messages', updated);
+        safeSaveMessages(PUBLIC_KEY, updated);
         return updated;
       });
-      fetch(POST_URL, {
-        method: 'POST',
-        body: JSON.stringify(publicMsg)
-      }).catch(() => { });
+      void publishPublic(publicMsg);
     } else {
-      sendPrivateMessage(msg);
+      if (!sendPrivateMessage(msg)) return;
       setMessages(prev => {
         const updated = [...prev, { ...msg, senderId, senderName: username }];
         const peerId = activePrivatePeerIdRef.current;
@@ -2976,22 +2729,13 @@ Thank you!`
 
       setPublicMessages(prev => {
         const updated = [...prev, publicMsg];
-        safeSaveMessages('malluchat_public_messages', updated);
+        safeSaveMessages(PUBLIC_KEY, updated);
         return updated;
       });
-      fetch(POST_URL, {
-        method: 'POST',
-        body: JSON.stringify(publicMsg)
-      })
-        .then((res) => {
-          if (!res.ok) {
-            console.warn('Public image publish returned HTTP', res.status);
-          }
-        })
-        .catch(() => { });
+      void publishPublic(publicMsg);
       sentSound.play().catch(() => { });
     } else {
-      sendPrivateMessage(msg);
+      if (!sendPrivateMessage(msg)) return;
       setMessages(prev => {
         const updated = [...prev, { ...msg, senderId, senderName: activeUser }];
         const peerId = activePrivatePeerIdRef.current;
@@ -3024,7 +2768,13 @@ Thank you!`
 
     setIsUploadingImage(true);
     try {
-      const res = await processImageAttachment(file);
+      const room = viewModeRef.current;
+      const peer = activePrivatePeerIdRef.current;
+      const res = await processImageAttachment(file, room === 'private');
+      if (room !== viewModeRef.current || peer !== activePrivatePeerIdRef.current) {
+        alert('The conversation changed. Image not sent.');
+        return;
+      }
       handleSendImage(res.imageUrl, file.name, res.thumbUrl);
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to process image attachment. Please try again.");
@@ -3033,7 +2783,7 @@ Thank you!`
     }
   };
 
-  const handleSendAd = () => {
+  const handleSendAd = async () => {
     if (adType === 'custom' && !adText.trim()) return alert('Ad text is required');
 
     const adMsg = {
@@ -3048,14 +2798,13 @@ Thank you!`
 
     setPublicMessages(prev => {
       const updated = [...prev, adMsg];
-      localStorage.setItem('malluchat_public_messages', JSON.stringify(updated));
+      safeSaveMessages(PUBLIC_KEY, updated);
       return updated;
     });
-    fetch(POST_URL, {
-      method: 'POST',
-      body: JSON.stringify(adMsg)
-    }).catch(() => { });
-
+    if (!await publishPublic(adMsg)) {
+      alert('Unable to confirm the broadcast. Check your connection.');
+      return;
+    }
     alert('Ad Broadcasted successfully!');
     window.location.hash = '';
     setAdText('');
@@ -3080,7 +2829,7 @@ Thank you!`
     const targetPeerId = activePrivatePeerIdRef.current || peerEngine.connection?.peer;
     if (!targetPeerId) return;
     const reactionMsg = { id: uuidv4(), senderId, senderName: username, type: 'reaction', targetId: msgId, reaction: '❤️', timestamp: Date.now() } as any;
-    sendPrivateMessage(reactionMsg);
+    if (!sendPrivateMessage(reactionMsg)) return;
     setMessages(prev => {
       const updated = prev.map(m => m.id === msgId ? { ...m, reaction: '❤️' } : m);
       safeSaveMessages(`malluchat_private_messages_${targetPeerId}`, updated);
@@ -3579,7 +3328,7 @@ Thank you!`
           <div className="header-status" style={{ padding: '0 1rem' }}>
             <span className="status-dot"></span>
             {viewMode === 'public'
-              ? `${liveUsers} Online right now`
+              ? publicStatus
               : (status === 'connected' ? 'Secure Connect' : 'Waiting...')}
           </div>
         </div>
@@ -4315,10 +4064,10 @@ Thank you!`
                 <div className="header-status">
                   <span className="status-dot"></span>
                   {viewMode === 'public'
-                    ? `${liveUsers} Online right now`
+                    ? publicStatus
                     : viewMode === 'random'
                       ? `${demoUsers.filter(p => p.status === 'online').length} demo profiles online`
-                      : (status === 'connected' ? 'Secure Connect' : 'Waiting for User...')}
+                      : (status === 'connected' ? (directReady ? 'Connected' : 'Reconnecting…') : status === 'history' ? 'Saved on this device' : signalingReady ? 'Waiting for user…' : 'Connecting…')}
                 </div>
               </div>
             </div>
@@ -4364,7 +4113,7 @@ Thank you!`
                 <a href="/disclaimer/">Disclaimer</a>
                 <a href="/payment-help/">Payment Help</a>
               </nav>
-              {viewMode === 'private' && status === 'connected' && (
+              {viewMode === 'private' && status === 'connected' && directReady && (
                 <>
                   <button className={`icon-btn ${inCall ? 'active' : ''}`} onClick={() => initiateCall(true)} title="Secure Video Call">
                     <Video size={20} />
@@ -4474,13 +4223,13 @@ Thank you!`
           )}
 
           {/* Waiting Room State (Private only) */}
-          {viewMode === 'private' && status !== 'connected' && (
+          {viewMode === 'private' && !['connected', 'history'].includes(status) && (
             <div className="room-lobby" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
               <div style={{ padding: '2rem', background: 'rgba(0,0,0,0.2)', borderRadius: '16px', textAlign: 'center', maxWidth: '300px' }}>
                 <LinkIcon size={40} color="var(--primary)" style={{ marginBottom: '1rem' }} />
-                <h3 style={{ marginBottom: '1rem' }}>{status === 'connecting' ? `Connecting to ${remoteUsername}...` : 'Your Room is Ready'}</h3>
+                <h3 style={{ marginBottom: '1rem' }}>{status === 'connecting' ? `Connecting to ${remoteUsername}...` : signalingReady ? 'Your Room is Ready' : 'Connecting to Private Space…'}</h3>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                  {status === 'connecting' ? 'Waiting for them to accept your request...' : 'Send this exact code to your friend to securely connect.'}
+                  {status === 'connecting' ? 'Waiting for them to accept your request...' : signalingReady ? 'Send this exact code to your friend to securely connect.' : 'Your code will appear when the connection is ready.'}
                 </p>
                 {status === 'connecting' && (
                   <button
@@ -4504,7 +4253,7 @@ Thank you!`
                     Cancel Request
                   </button>
                 )}
-                {status !== 'connecting' && (
+                {status !== 'connecting' && signalingReady && (
                   <div className="share-container">
                     <div className="share-link" style={{ fontSize: '1.5rem', fontWeight: 'bold', letterSpacing: '2px' }}>{myId || '...'}</div>
                     <button className="copy-btn" onClick={() => navigator.clipboard.writeText(myId)} style={{ marginTop: '0.5rem' }}>
@@ -4543,12 +4292,27 @@ Thank you!`
                     </div>
                   </div>
                 )}
+                {status === 'disconnected' && (
+                  <SavedChats onOpen={(peerId, name) => {
+                    setMessages(readHistory(`malluchat_private_messages_${peerId}`));
+                    setRoomId(peerId);
+                    setRemoteUsername(name);
+                    setStatus('history');
+                  }} />
+                )}
               </div>
             </div>
           )}
 
+          {viewMode === 'public' && roomState === 'retrying' && (
+            <div className="room-notice" role="status">
+              <span>{publicMessages.some(m => m.type !== 'twingle-ad') ? 'History unavailable. Showing saved chats.' : 'Couldn’t load chat history.'}</span>
+              <button onClick={() => refreshRoom.current()}>Retry</button>
+            </div>
+          )}
+
           {/* Chat Messages */}
-          {(viewMode === 'public' || status === 'connected') && (
+          {(viewMode === 'public' || (viewMode === 'private' && ['connected', 'history'].includes(status))) && (
             <div ref={chatContainerRef} className="chat-messages" onScroll={handleChatScroll} style={{ paddingBottom: '10px' }}>
               {viewMode === 'public' && !publicMessages.some(isPublicChatMessage) && (
                 <div className="chat-welcome">
@@ -4565,7 +4329,7 @@ Thank you!`
               <div className="system-message">
                 {viewMode === 'public'
                   ? 'Welcome to Mallu Public Chat. Anyone can see messages here.'
-                  : 'Secure Connection Established. Messages are direct and not stored anywhere.'}
+                  : 'Private messages are saved on this device for up to 24 hours.'}
               </div>
 
               {(viewMode === 'private' ? messages : publicMessages).map((msg, idx) => {
@@ -4582,9 +4346,9 @@ Thank you!`
                     id={`msg-${msg.id}`}
                     data-tone={typeof msg.senderName === 'string' ? msg.senderName.charCodeAt(0) % 3 : 0}
                     className={`message-wrapper ${isMine ? 'msg-sent' : 'msg-received'} ${isTwingleAd ? 'twingle-ad-wrapper' : ''}`}
-                    onDoubleClick={() => viewMode === 'private' && !isMine && !isTwingleAd && handleReaction(msg.id)}
+                    onDoubleClick={() => viewMode === 'private' && status === 'connected' && directReady && !isMine && !isTwingleAd && handleReaction(msg.id)}
                     style={{ cursor: (!isMine && viewMode === 'private' && !isTwingleAd) ? 'pointer' : 'default' }}
-                    drag={isTwingleAd ? false : 'x'}
+                    drag={isTwingleAd || (viewMode === 'private' && status === 'history') ? false : 'x'}
                     dragConstraints={{ left: 0, right: 0 }}
                     onDragEnd={(_, info) => {
                       if (!isTwingleAd && info.offset.x > 50) {
@@ -4660,7 +4424,7 @@ Thank you!`
                           {msg.adImageUrl && (
                             <img src={msg.adImageUrl} alt="Sponsored" style={{ width: '100%', borderRadius: '8px', marginBottom: '8px', objectFit: 'cover' }} />
                           )}
-                          <div dangerouslySetInnerHTML={{ __html: msg.text || '' }} style={{ fontSize: '0.95rem' }} />
+                          <div style={{ fontSize: '0.95rem' }}><SponsoredText text={msg.text || ''} /></div>
                         </div>
                       )}
 
@@ -4686,6 +4450,9 @@ Thank you!`
                     </div>
                     <div className="message-time">
                       <time>{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
+                      {viewMode === 'public' && isMine && msg.localFailure && (
+                        <button className="retry-public" onClick={() => retryPublic(msg)}>Send unconfirmed · Retry</button>
+                      )}
                       {isTwingleAd && (
                         <span style={{ marginLeft: '4px', opacity: 0.85 }}>
                           • <strong style={{ color: 'var(--primary)' }}>Twingle.online</strong> (Sponsored)
@@ -4748,7 +4515,7 @@ Thank you!`
           )}
 
           {/* Floating Scroll to Bottom button */}
-          {showScrollBottomBtn && (viewMode === 'public' || status === 'connected') && (
+          {showScrollBottomBtn && (viewMode === 'public' || (viewMode === 'private' && ['connected', 'history'].includes(status))) && (
             <button
               className="scroll-bottom-btn"
               onClick={() => scrollToBottom(true)}
@@ -4763,8 +4530,17 @@ Thank you!`
             </button>
           )}
 
+          {viewMode === 'private' && status === 'history' && (
+            <div className="room-notice">
+              <button onClick={() => { setMessages([]); setStatus('disconnected'); setRemoteUsername('User'); }}>Back to rooms</button>
+              <button onClick={() => startPrivateInvite(roomId, remoteUsername, 'room-join')}>Request chat</button>
+            </div>
+          )}
+          {viewMode === 'private' && status === 'connected' && !directReady && (
+            <div className="room-notice" role="status">Reconnecting to your private chat…</div>
+          )}
           {/* Chat Input */}
-          {(viewMode === 'public' || status === 'connected') && (
+          {(viewMode === 'public' || (viewMode === 'private' && status === 'connected' && directReady)) && (
             <div className="chat-input-area" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
               {replyingTo && (
                 <div className="reply-context" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
@@ -4954,8 +4730,15 @@ Thank you!`
 
       <GifPickerModal
         isOpen={showGifPicker}
+        privateMode={viewMode === 'private'}
         onClose={() => setShowGifPicker(false)}
-        onSelectGif={(url, title) => handleSendGif(url, title)}
+        onSelectGif={(url, title) => {
+          if (viewMode !== viewModeRef.current || activePrivatePeerId !== activePrivatePeerIdRef.current) {
+            alert('The conversation changed. GIF not sent.');
+            return;
+          }
+          handleSendGif(url, title);
+        }}
       />
 
       {enlargedGifUrl && (

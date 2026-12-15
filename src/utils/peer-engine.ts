@@ -108,6 +108,7 @@ export class PeerEngine {
   public localStream: MediaStream | null = null;
 
   public onMessage?: (msg: IncomingMessage) => void;
+  public onSignalingLost?: () => void;
   public onConnected?: () => void;
   public onDisconnected?: () => void;
   public onCallReceived?: (call: MediaConnection) => void;
@@ -127,6 +128,7 @@ export class PeerEngine {
   private savedOnError: ((err: unknown) => void) | null = null;
   private savedOnIdAssigned: ((id: string) => void) | undefined = undefined;
   private isDestroyed = false;
+  private pendingConnect?: { remoteId: string; metadata?: Record<string, unknown> };
 
   private clearInitTimeout() {
     if (this.connectionTimeout) {
@@ -163,15 +165,17 @@ export class PeerEngine {
 
   private scheduleSignalingReconnect() {
     if (this.isDestroyed || this.reconnectTimer) return;
-    if (!this.peer || this.peer.destroyed || !this.peer.disconnected) return;
+    this.onSignalingLost?.();
 
     const delay = Math.min(1000 * Math.pow(2, this.signalingReconnectAttempts), 15000);
     this.signalingReconnectAttempts = Math.min(this.signalingReconnectAttempts + 1, 5);
 
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
-      if (this.isDestroyed || !this.peer || this.peer.destroyed) return;
-      if (this.peer.disconnected) {
+      if (this.isDestroyed) return;
+      if (!this.peer || this.peer.destroyed) {
+        this.ensureSignalingConnected();
+      } else if (this.peer.disconnected) {
         try {
           this.peer.reconnect();
         } catch (err) {
@@ -195,7 +199,7 @@ export class PeerEngine {
     this.clearInitTimeout();
     this.clearSignalingReconnectTimer();
 
-    let id = readStoredPeerId();
+    let id = this.id || readStoredPeerId();
     if (!id) {
       id = generateFreshPeerId();
       savePeerId(id);
@@ -206,26 +210,24 @@ export class PeerEngine {
     const peer = new Peer(id, PEER_CONFIG);
     this.peer = peer;
 
-    // Fallback if signaling handshake stalls without emitting unavailable-id
+    // Retry transient failures with the same ID so existing room codes remain valid.
     this.connectionTimeout = setTimeout(() => {
       if (this.peer === peer && !peer.open && !peer.destroyed && !this.connection?.open) {
-        console.warn('Peer ID signaling handshake timed out. Regenerating ID...');
-        const newId = generateFreshPeerId();
-        savePeerId(newId);
+        this.peer = null;
         peer.destroy();
-        if (this.peer === peer) {
-          this.peer = null;
-          this.initialize(onReady, onError, onIdAssigned);
-        }
+        this.scheduleSignalingReconnect();
       }
     }, 10000);
 
     peer.on('open', (connectedId) => {
+      if (this.peer !== peer || this.isDestroyed) return;
       this.clearInitTimeout();
       this.clearSignalingReconnectTimer();
       this.signalingReconnectAttempts = 0;
       this.id = connectedId;
       onReady(connectedId);
+      const pending = this.pendingConnect;
+      if (pending) this.connectToPeer(pending.remoteId, pending.metadata);
     });
 
     peer.on('connection', (conn) => {
@@ -248,12 +250,12 @@ export class PeerEngine {
     });
 
     peer.on('error', (err: unknown) => {
-      this.clearInitTimeout();
+      if (this.peer !== peer || this.isDestroyed) return;
       const peerErr = err as { type?: string } | undefined;
       if (peerErr?.type === 'unavailable-id') {
         console.warn(`Peer ID ${id} is unavailable. Generating a new one...`);
-        const newId = generateFreshPeerId();
-        savePeerId(newId);
+        // Another tab can already own the saved ID. Keep its saved identity.
+        this.id = generateFreshPeerId();
         peer.destroy();
         if (this.peer === peer) {
           this.peer = null;
@@ -300,21 +302,17 @@ export class PeerEngine {
 
   connectToPeer(remoteId: string, metadata?: Record<string, unknown>) {
     if (!remoteId) return;
-    this.ensureSignalingConnected();
-    const peer = this.peer;
-    if (!peer || peer.destroyed) return;
-
-    const doConnect = () => {
-      if (this.peer !== peer || peer.destroyed) return;
-      const conn = peer.connect(remoteId, { metadata });
-      this.setupConnection(conn);
-    };
-
-    if (peer.open) {
-      doConnect();
-    } else {
-      peer.once('open', doConnect);
+    if (!this.peer?.open || this.peer.disconnected || this.peer.destroyed) {
+      this.pendingConnect = { remoteId, metadata };
+      this.ensureSignalingConnected();
+      return;
     }
+    this.pendingConnect = undefined;
+    const conn = this.peer.connect(remoteId, {
+      metadata: { ...metadata, peerId: this.id },
+      reliable: true,
+    });
+    if (conn) this.setupConnection(conn);
   }
 
   sendDeclineRequest(remoteId: string, metadata?: Record<string, unknown>) {
@@ -337,6 +335,7 @@ export class PeerEngine {
   }
 
   setupConnection(conn: DataConnection) {
+    this.pendingConnect = undefined;
     const prevConn = this.connection;
     // Update active reference BEFORE closing prevConn so prevConn's close listener ignores it
     this.connection = conn;
@@ -560,6 +559,7 @@ export class PeerEngine {
   }
 
   disconnectChat(graceMs = 0) {
+    this.pendingConnect = undefined;
     this.clearConnectionTimers();
     if (this.connection) {
       const connToClose = this.connection;

@@ -3595,3 +3595,58 @@ body {
   background: rgba(74, 222, 128, 0.14);
   color: var(--primary);
 }
+/* Saved conversations and connection feedback */
+.saved-chats {
+  border-top: 1px solid var(--panel-border);
+  margin-top: 20px;
+  padding-top: 14px;
+  text-align: left;
+}
+.saved-chats h4 { font-size: 14px; margin-bottom: 6px; }
+.saved-chats button, .room-notice button {
+  border: none;
+  border-radius: 12px;
+  color: var(--primary);
+  font-weight: 600;
+  cursor: pointer;
+  padding: 10px;
+  min-height: 44px;
+  background: transparent;
+}
+.saved-chats button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+  text-align: left;
+  font-size: 15px;
+}
+.saved-chats button:hover, .room-notice button:hover { background: var(--panel-border); }
+.saved-chats small { color: var(--text-muted); font-weight: normal; white-space: nowrap; }
+.retry-public {
+  display: block;
+  border: 0;
+  min-height: 36px;
+  padding: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.room-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 6px 14px;
+  gap: 8px;
+  background: var(--bg-color);
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--panel-border);
+}
+@media (min-width: 768px) {
+  .chat-screen .room-lobby { overflow-y: auto; justify-content: safe center !important; }
+}

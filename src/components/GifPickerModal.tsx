@@ -5,6 +5,7 @@ import { uploadOrCompressImage } from '../utils/image-uploader';
 
 interface GifPickerModalProps {
   isOpen: boolean;
+  privateMode: boolean;
   onClose: () => void;
   onSelectGif: (gifUrl: string, title?: string) => void;
 }
@@ -92,7 +93,7 @@ const CATEGORIES = [
   { id: 'trending', label: '🔥 Trending' }
 ];
 
-export const GifPickerModal: React.FC<GifPickerModalProps> = ({ isOpen, onClose, onSelectGif }) => {
+export const GifPickerModal: React.FC<GifPickerModalProps> = ({ isOpen, privateMode, onClose, onSelectGif }) => {
   const [activeTab, setActiveTab] = useState<'search' | 'upload'>('search');
   const [selectedCategory, setSelectedCategory] = useState<string>('reactions');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -132,7 +133,7 @@ export const GifPickerModal: React.FC<GifPickerModalProps> = ({ isOpen, onClose,
 
     setIsUploading(true);
     try {
-      const directUrl = await uploadOrCompressImage(file);
+      const directUrl = await uploadOrCompressImage(file, privateMode);
       onSelectGif(directUrl, file.name);
       onClose();
     } catch (err) {
