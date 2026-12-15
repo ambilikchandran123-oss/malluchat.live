@@ -220,7 +220,7 @@ export interface ProcessedImageResult {
   thumbUrl: string;
 }
 
-export const processImageAttachment = async (file: File): Promise<ProcessedImageResult> => {
+export const processImageAttachment = async (file: File, privateMode = false): Promise<ProcessedImageResult> => {
   if (!file || file.size === 0) {
     throw new Error('Selected file is empty');
   }
@@ -243,6 +243,11 @@ export const processImageAttachment = async (file: File): Promise<ProcessedImage
     thumbUrl = await compressToDataUrl(file, 120, 120, 0.26);
   } catch (err) {
     console.warn('Thumbnail generation error:', err);
+  }
+
+  // Keep private media on the WebRTC data channel.
+  if (privateMode && isGif && file.size <= 10 * 1024 * 1024) {
+    return { imageUrl: await blobToDataUrl(file), thumbUrl };
   }
 
   if (isGif) {
@@ -292,7 +297,7 @@ export const processImageAttachment = async (file: File): Promise<ProcessedImage
   }
 
   const baseName = (file.name || 'photo').replace(/\.[^.]+$/, '') || 'photo';
-  const remoteUrl = await uploadMediaBlob(uploadBlob, `${baseName}.jpg`);
+  const remoteUrl = privateMode ? '' : await uploadMediaBlob(uploadBlob, `${baseName}.jpg`);
 
   if (remoteUrl) {
     return {
@@ -320,7 +325,7 @@ export const processImageAttachment = async (file: File): Promise<ProcessedImage
   };
 };
 
-export const uploadOrCompressImage = async (file: File): Promise<string> => {
-  const result = await processImageAttachment(file);
+export const uploadOrCompressImage = async (file: File, privateMode = false): Promise<string> => {
+  const result = await processImageAttachment(file, privateMode);
   return result.imageUrl;
 };
