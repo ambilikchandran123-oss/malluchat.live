@@ -44,9 +44,9 @@ const Header = ({ title }: { title: string }) => (
                 ← Back to Home
             </a>
         </div>
-        <a href="/" style={{
+        <a href="/" className="page-cta" style={{
             background: 'var(--primary)',
-            color: '#000',
+            color: 'var(--on-primary, #000)',
             padding: '0.8rem 1.5rem',
             borderRadius: '12px',
             textDecoration: 'none',
@@ -64,7 +64,7 @@ const Header = ({ title }: { title: string }) => (
 
 const Section = ({ title, children }: { title: string, children: React.ReactNode }) => (
     <section style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ color: '#fff', marginBottom: '0.5rem', fontSize: '1.2rem' }}>{title}</h2>
+        <h2 style={{ color: 'var(--heading, #fff)', marginBottom: '0.5rem', fontSize: '1.2rem' }}>{title}</h2>
         <div style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>{children}</div>
     </section>
 );
@@ -81,7 +81,7 @@ export const PrivacyPage = () => {
             <Header title="Privacy Policy — MalluChat" />
 
             {/* Website Opening Section */}
-            <div style={{
+            <div className="page-intro" style={{
                 background: 'linear-gradient(135deg, rgba(74, 222, 128, 0.1) 0%, rgba(6, 95, 70, 0.2) 100%)',
                 padding: '2rem',
                 borderRadius: '16px',
@@ -92,9 +92,9 @@ export const PrivacyPage = () => {
                 <div style={{ marginBottom: '1rem' }}><MalluLogo size={60} /></div>
                 <h2 style={{ color: 'var(--primary)', marginBottom: '0.5rem' }}>Experience MalluChat Online</h2>
                 <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Join the fastest growing anonymous chat platform. No registration, no logs, just pure communication.</p>
-                <a href="/" style={{
+                <a href="/" className="page-cta" style={{
                     background: 'var(--primary)',
-                    color: '#000',
+                    color: 'var(--on-primary, #000)',
                     padding: '0.8rem 2rem',
                     borderRadius: '8px',
                     textDecoration: 'none',
@@ -151,7 +151,7 @@ export const TermsPage = () => {
             <Header title="Terms of Service — MalluChat" />
 
             {/* Website Opening Section */}
-            <div style={{
+            <div className="page-intro" style={{
                 background: 'linear-gradient(135deg, rgba(74, 222, 128, 0.1) 0%, rgba(6, 95, 70, 0.2) 100%)',
                 padding: '2.5rem 2rem',
                 borderRadius: '24px',
@@ -163,9 +163,9 @@ export const TermsPage = () => {
                 <div style={{ marginBottom: '1.5rem' }}><MalluLogo size={80} /></div>
                 <h2 style={{ color: 'var(--primary)', marginBottom: '0.8rem', fontSize: '2.2rem', fontWeight: '800' }}>Welcome to MalluChat</h2>
                 <p style={{ color: 'var(--text-main)', fontSize: '1.1rem', marginBottom: '2rem', maxWidth: '500px', margin: '0 auto 2rem' }}>The safest place for private Malayalee conversations. Click below to enter the platform directly.</p>
-                <a href="/" style={{
+                <a href="/" className="page-cta" style={{
                     background: 'var(--primary)',
-                    color: '#000',
+                    color: 'var(--on-primary, #000)',
                     padding: '1rem 3rem',
                     borderRadius: '16px',
                     textDecoration: 'none',
@@ -272,22 +272,22 @@ export const DisclaimerPage = () => {
             <Section title="Grievance Officer (India Compliance)">
                 <p>In accordance with the Information Technology (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021, the name and contact details of the Grievance Officer are published below:</p>
 
-                <div style={{ background: 'rgba(0,0,0,0.2)', padding: '1.5rem', borderRadius: '8px', border: '1px solid var(--primary)', marginTop: '1rem', marginBottom: '1rem' }}>
+                <div style={{ background: 'var(--inset-bg, rgba(0,0,0,0.2))', padding: '1.5rem', borderRadius: '8px', border: '1px solid var(--primary)', marginTop: '1rem', marginBottom: '1rem' }}>
                     <h3 style={{ color: 'var(--primary)', marginBottom: '1rem', fontSize: '1.1rem' }}>Grievance Officer Contact Details</h3>
                     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(120px, auto) 1fr', gap: '0.5rem', fontSize: '0.95rem' }}>
-                        <strong style={{ color: '#fff' }}>Officer:</strong>
+                        <strong style={{ color: 'var(--heading, #fff)' }}>Officer:</strong>
                         <span>MalluChat Trust &amp; Safety Desk</span>
 
-                        <strong style={{ color: '#fff' }}>Designation:</strong>
+                        <strong style={{ color: 'var(--heading, #fff)' }}>Designation:</strong>
                         <span>Chief Grievance Officer</span>
 
-                        <strong style={{ color: '#fff' }}>Email:</strong>
+                        <strong style={{ color: 'var(--heading, #fff)' }}>Email:</strong>
                         <a href="mailto:grievance@malluchat.live" style={{ color: 'var(--primary)', textDecoration: 'none' }}>grievance@malluchat.live</a>
 
-                        <strong style={{ color: '#fff' }}>Support Desk:</strong>
+                        <strong style={{ color: 'var(--heading, #fff)' }}>Support Desk:</strong>
                         <a href="mailto:teamtwingle@gmail.com" style={{ color: 'var(--primary)', textDecoration: 'none' }}>teamtwingle@gmail.com</a>
 
-                        <strong style={{ color: '#fff' }}>Jurisdiction:</strong>
+                        <strong style={{ color: 'var(--heading, #fff)' }}>Jurisdiction:</strong>
                         <span>Republic of India</span>
                     </div>
                 </div>

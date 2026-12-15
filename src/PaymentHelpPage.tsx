@@ -126,7 +126,7 @@ Thank you!`;
   };
 
   return (
-    <div style={{
+    <div className="payment-support" style={{
       maxWidth: '720px',
       margin: '0 auto',
       padding: '1.5rem 1rem 3rem 1rem',
@@ -135,7 +135,7 @@ Thank you!`;
       boxSizing: 'border-box'
     }}>
       {/* Header bar */}
-      <div style={{
+      <div className="support-header" style={{
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
@@ -258,9 +258,9 @@ Thank you!`;
           marginBottom: '1.75rem',
           fontSize: '0.84rem',
           lineHeight: 1.6,
-          color: '#fca5a5'
+          color: 'var(--error-text, #fca5a5)'
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: '#f87171', marginBottom: '6px', fontSize: '0.9rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 700, color: 'var(--error-text, #f87171)', marginBottom: '6px', fontSize: '0.9rem' }}>
             <ShieldAlert size={18} />
             <span>Important Notice: Strict No Refund Policy</span>
           </div>
@@ -280,7 +280,7 @@ Thank you!`;
           <div style={{
             flex: '1 1 200px',
             minWidth: 0,
-            background: 'rgba(0, 0, 0, 0.4)',
+            background: 'var(--inset-bg, rgba(0, 0, 0, 0.4))',
             border: '1px solid rgba(255, 255, 255, 0.1)',
             borderRadius: '10px',
             padding: '10px 14px',
@@ -298,11 +298,11 @@ Thank you!`;
           </div>
           <button
             type="button"
-            onClick={handleCopySupportEmail}
+            data-copied={copiedSupportEmail} onClick={handleCopySupportEmail}
             style={{
               flex: '0 0 auto',
               background: copiedSupportEmail ? 'var(--primary)' : 'rgba(255, 255, 255, 0.08)',
-              color: copiedSupportEmail ? '#000' : 'var(--text-main)',
+              color: copiedSupportEmail ? 'var(--on-primary, #000)' : 'var(--text-main)',
               border: '1px solid rgba(255, 255, 255, 0.15)',
               borderRadius: '10px',
               padding: '10px 16px',
@@ -337,14 +337,14 @@ Thank you!`;
 
           {/* Option 1: Instant Pre-set Mail (No Typing Needed) */}
           <div style={{
-            background: 'rgba(0, 0, 0, 0.3)',
+            background: 'var(--inset-bg, rgba(0, 0, 0, 0.3))',
             border: '1px solid rgba(74, 222, 128, 0.2)',
             borderRadius: '12px',
             padding: '14px',
             marginBottom: '1.25rem'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '6px' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 800, background: 'var(--primary)', color: '#000', padding: '2px 8px', borderRadius: '4px' }}>
+              <span style={{ fontSize: '0.75rem', fontWeight: 800, background: 'var(--primary)', color: 'var(--on-primary, #000)', padding: '2px 8px', borderRadius: '4px' }}>
                 OPTION 1
               </span>
               <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-main)' }}>
@@ -383,7 +383,7 @@ Thank you!`;
                 border: '1px solid rgba(74, 222, 128, 0.25)',
                 borderRadius: '8px',
                 fontSize: '0.78rem',
-                color: '#86efac',
+                color: 'var(--success-text, #86efac)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px'
@@ -396,7 +396,7 @@ Thank you!`;
 
           {/* Option 2: Space to type custom message */}
           <div style={{
-            background: 'rgba(0, 0, 0, 0.3)',
+            background: 'var(--inset-bg, rgba(0, 0, 0, 0.3))',
             border: '1px solid rgba(255, 255, 255, 0.08)',
             borderRadius: '12px',
             padding: '14px'
@@ -420,7 +420,7 @@ Thank you!`;
               rows={4}
               style={{
                 width: '100%',
-                background: 'rgba(0, 0, 0, 0.4)',
+                background: 'var(--inset-bg, rgba(0, 0, 0, 0.4))',
                 border: '1px solid rgba(255, 255, 255, 0.15)',
                 borderRadius: '10px',
                 padding: '12px',
@@ -458,12 +458,12 @@ Thank you!`;
 
               <button
                 type="button"
-                onClick={handleCopyCustomMessage}
+                data-copied={copiedCustomMsg} onClick={handleCopyCustomMessage}
                 disabled={!customUserText.trim()}
                 style={{
                   flex: '0 0 auto',
                   background: copiedCustomMsg ? 'var(--primary)' : 'rgba(255, 255, 255, 0.08)',
-                  color: copiedCustomMsg ? '#000' : 'var(--text-main)',
+                  color: copiedCustomMsg ? 'var(--on-primary, #000)' : 'var(--text-main)',
                   border: '1px solid rgba(255, 255, 255, 0.15)',
                   borderRadius: '10px',
                   padding: '11px 14px',
@@ -492,7 +492,7 @@ Thank you!`;
         </p>
 
         <div style={{
-          background: 'rgba(0, 0, 0, 0.3)',
+          background: 'var(--inset-bg, rgba(0, 0, 0, 0.3))',
           border: '1px solid rgba(255, 255, 255, 0.08)',
           borderRadius: '14px',
           padding: '14px'
@@ -525,14 +525,14 @@ Thank you!`;
           </div>
 
           {redeemError && (
-            <div style={{ color: '#f87171', fontSize: '0.78rem', marginTop: '6px' }}>
+            <div style={{ color: 'var(--error-text, #f87171)', fontSize: '0.78rem', marginTop: '6px' }}>
               {redeemError}
             </div>
           )}
 
           {tokenSubmittedMsg && (
             <div style={{
-              color: '#fbbf24',
+              color: 'var(--warning-text, #fbbf24)',
               background: 'rgba(251, 191, 36, 0.1)',
               border: '1px solid rgba(251, 191, 36, 0.25)',
               borderRadius: '8px',

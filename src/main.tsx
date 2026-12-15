@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
+import './mobile.css'
 import App from './App.tsx'
 import { PrivacyPage, TermsPage, AUPPage, DisclaimerPage } from './LegalPages.tsx'
 import {
@@ -8,6 +9,7 @@ import {
   MalluChatRoomsPage,
   StrangersMalluChatPage,
   MalluVideoCallPage,
+  KeralaChatPage,
 } from './SeoPages.tsx'
 import { PaymentHelpPage } from './PaymentHelpPage.tsx'
 
@@ -66,6 +68,8 @@ if (normalizedPath === '/payment-help') {
   normalizedPath === '/mallu-roundam-chatting'
 ) {
   ComponentToRender = StrangersMalluChatPage;
+} else if (normalizedPath === '/kerala-chat') {
+  ComponentToRender = KeralaChatPage;
 } else if (
   normalizedPath === '/mallu-video-call' ||
   normalizedPath === '/mallu-video-calling' ||
@@ -83,7 +87,7 @@ const isStandaloneSubpage = ComponentToRender !== App;
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {isStandaloneSubpage ? (
-      <div style={{ padding: '20px', height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
+      <div className="page-scroll" style={{ padding: '20px', height: '100%', overflowY: 'auto', display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
         <ComponentToRender />
       </div>
     ) : (

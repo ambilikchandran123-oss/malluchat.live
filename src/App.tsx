@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef, useMemo, useId } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { CustomAudioPlayer } from './components/CustomAudioPlayer';
 import { MalluLogo } from './MalluLogo';
 import { PeerEngine } from './utils/peer-engine';
 import { isSpam, RateLimiter } from './utils/spam-filter';
 import { ringtone } from './utils/ringtone';
-import { Send, Phone, PhoneCall, Link as LinkIcon, Copy, Mic, Check, CheckCheck, MicOff, PhoneOff, X, Reply, Trash2, Video, VideoOff, Users, Lock, Download, Shuffle, Crown, Upload, AlertTriangle, MapPin, Image as ImageIcon, Camera, Loader2, ChevronDown, SwitchCamera, Volume2, VolumeX, UserPlus, Clock, Inbox, HelpCircle, Mail } from 'lucide-react';
+import { EllipsisVertical, MessageCircle, Send, Phone, PhoneCall, Link as LinkIcon, Copy, Mic, Check, CheckCheck, MicOff, PhoneOff, X, Reply, Trash2, Video, VideoOff, Users, Lock, Download, Shuffle, Crown, Upload, AlertTriangle, MapPin, Image as ImageIcon, Camera, Loader2, ChevronDown, SwitchCamera, Volume2, VolumeX, UserPlus, Clock, Inbox, HelpCircle, Mail } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { motion } from 'framer-motion';
 import { GifPickerModal } from './components/GifPickerModal';
@@ -437,8 +438,7 @@ export default function App() {
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [copiedSupportEmail, setCopiedSupportEmail] = useState<boolean>(false);
   const [copiedUpi, setCopiedUpi] = useState<boolean>(false);
-  const [targetUpiId, setTargetUpiId] = useState<string>('BHARATPE2J0A0P6U4O28675@unitype');
-  const [showPaymentSettings, setShowPaymentSettings] = useState<boolean>(false);
+  const targetUpiId = 'BHARATPE2J0A0P6U4O28675@unitype';
   const [showQrCode, setShowQrCode] = useState<boolean>(false);
   const [currentTxnId, setCurrentTxnId] = useState<string>('');
   const [ringingTimeout, setRingingTimeout] = useState<any | null>(null);
@@ -1539,7 +1539,6 @@ export default function App() {
     setIsVerifyingPayment(false);
     setVerificationError(null);
     setCopiedUpi(false);
-    setShowPaymentSettings(false);
     setCurrentTxnId('');
     setShowQrCode(false);
     isMatchInitiatorRef.current = false;
@@ -2742,301 +2741,6 @@ Thank you!`
     }
   };
 
-  const CustomAudioPlayer = ({ src, isMine, durationHint }: { src: string; isMine: boolean; durationHint?: number }) => {
-    const playerId = useId();
-    const audioRef = useRef<HTMLAudioElement>(null);
-    const objectUrlRef = useRef<string | null>(null);
-    const [resolvedSrc, setResolvedSrc] = useState<string>(src);
-    const [isPlaying, setIsPlaying] = useState(false);
-    const [isLoadingAudio, setIsLoadingAudio] = useState(false);
-    const [audioError, setAudioError] = useState<string | null>(null);
-    const [progress, setProgress] = useState(0);
-    const [duration, setDuration] = useState<number>(durationHint && isFinite(durationHint) && durationHint > 0 ? durationHint : 0);
-    const [currentTime, setCurrentTime] = useState<number>(0);
-
-    useEffect(() => {
-      if (objectUrlRef.current) {
-        URL.revokeObjectURL(objectUrlRef.current);
-        objectUrlRef.current = null;
-      }
-      setResolvedSrc(src);
-      setIsPlaying(false);
-      setIsLoadingAudio(false);
-      setAudioError(null);
-      setProgress(0);
-      setCurrentTime(0);
-      setDuration(durationHint && isFinite(durationHint) && durationHint > 0 ? durationHint : 0);
-
-      return () => {
-        if (objectUrlRef.current) {
-          URL.revokeObjectURL(objectUrlRef.current);
-          objectUrlRef.current = null;
-        }
-      };
-    }, [src, durationHint]);
-
-    useEffect(() => {
-      const handleOtherPlayerStart = (event: Event) => {
-        const activeId = (event as CustomEvent<string>).detail;
-        if (activeId !== playerId && audioRef.current && !audioRef.current.paused) {
-          audioRef.current.pause();
-          setIsPlaying(false);
-        }
-      };
-      window.addEventListener('malluchat-audio-play', handleOtherPlayerStart);
-      return () => window.removeEventListener('malluchat-audio-play', handleOtherPlayerStart);
-    }, [playerId]);
-
-    useEffect(() => {
-      const audio = audioRef.current;
-      if (!audio) return;
-
-      let probingInfinity = false;
-
-      const updateDurationFromAudio = () => {
-        const dur = audio.duration;
-        if (dur && isFinite(dur) && dur > 0) {
-          setDuration(dur);
-          return true;
-        }
-        return false;
-      };
-
-      const updateProgress = () => {
-        if (probingInfinity) return;
-        setCurrentTime(audio.currentTime);
-        const dur = (audio.duration && isFinite(audio.duration) && audio.duration > 0)
-          ? audio.duration
-          : duration;
-        if (dur && isFinite(dur) && dur > 0) {
-          if (audio.duration && isFinite(audio.duration)) setDuration(audio.duration);
-          setProgress(Math.min(100, (audio.currentTime / dur) * 100));
-        }
-      };
-
-      const handleLoadedMetadata = () => {
-        if (updateDurationFromAudio()) return;
-        // Workaround for Chromium WebM recordings reporting Infinity duration
-        if (audio.duration === Infinity && audio.paused && audio.currentTime === 0) {
-          probingInfinity = true;
-          const finishProbe = () => {
-            probingInfinity = false;
-            updateDurationFromAudio();
-            audio.currentTime = 0;
-            setCurrentTime(0);
-            setProgress(0);
-          };
-          audio.addEventListener('timeupdate', finishProbe, { once: true });
-          try {
-            audio.currentTime = 1e101;
-          } catch {
-            probingInfinity = false;
-          }
-        }
-      };
-
-      const handleEnded = () => {
-        setIsPlaying(false);
-        setProgress(0);
-        setCurrentTime(0);
-      };
-
-      const handlePause = () => {
-        setIsPlaying(false);
-      };
-
-      audio.addEventListener('timeupdate', updateProgress);
-      audio.addEventListener('loadedmetadata', handleLoadedMetadata);
-      audio.addEventListener('durationchange', updateDurationFromAudio);
-      audio.addEventListener('ended', handleEnded);
-      audio.addEventListener('pause', handlePause);
-
-      if (audio.readyState >= 1) {
-        handleLoadedMetadata();
-      }
-
-      return () => {
-        audio.removeEventListener('timeupdate', updateProgress);
-        audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
-        audio.removeEventListener('durationchange', updateDurationFromAudio);
-        audio.removeEventListener('ended', handleEnded);
-        audio.removeEventListener('pause', handlePause);
-      };
-    }, [resolvedSrc, duration]);
-
-    const loadBlobFallbackUrl = async (): Promise<string | null> => {
-      if (!src || (!src.startsWith('http://') && !src.startsWith('https://'))) return null;
-      if (objectUrlRef.current) return objectUrlRef.current;
-
-      const res = await fetch(src);
-      if (!res.ok) {
-        throw new Error(res.status === 404 || res.status === 410 ? 'Voice note expired' : `HTTP ${res.status}`);
-      }
-      const contentType = (res.headers.get('content-type') || '').toLowerCase();
-      if (contentType.includes('text/html')) {
-        throw new Error('Voice note link unavailable');
-      }
-      let blob = await res.blob();
-      if (!blob || blob.size === 0) {
-        throw new Error('Empty voice note');
-      }
-      // Normalize generic/video MP4 MIME for broad HTMLAudioElement playback
-      if (!blob.type || blob.type === 'application/octet-stream' || blob.type === 'video/mp4') {
-        const lowerUrl = src.toLowerCase();
-        const inferredMime = lowerUrl.endsWith('.mp4') || lowerUrl.endsWith('.m4a')
-          ? 'audio/mp4'
-          : lowerUrl.endsWith('.ogg')
-            ? 'audio/ogg'
-            : lowerUrl.endsWith('.aac')
-              ? 'audio/aac'
-              : lowerUrl.endsWith('.wav')
-                ? 'audio/wav'
-                : 'audio/webm';
-        blob = new Blob([blob], { type: inferredMime });
-      }
-      const objUrl = URL.createObjectURL(blob);
-      objectUrlRef.current = objUrl;
-      setResolvedSrc(objUrl);
-      return objUrl;
-    };
-
-    const togglePlay = async (e: React.MouseEvent) => {
-      e.stopPropagation();
-      const audio = audioRef.current;
-      if (!audio || isLoadingAudio) return;
-
-      if (isPlaying) {
-        audio.pause();
-        setIsPlaying(false);
-        return;
-      }
-
-      setAudioError(null);
-      window.dispatchEvent(new CustomEvent('malluchat-audio-play', { detail: playerId }));
-
-      try {
-        await audio.play();
-        setIsPlaying(true);
-      } catch (primaryErr) {
-        if (src.startsWith('http://') || src.startsWith('https://')) {
-          setIsLoadingAudio(true);
-          try {
-            const blobUrl = await loadBlobFallbackUrl();
-            if (!blobUrl || !audioRef.current) throw primaryErr;
-            audioRef.current.src = blobUrl;
-            audioRef.current.load();
-            await audioRef.current.play();
-            setIsPlaying(true);
-          } catch (fallbackErr: any) {
-            console.error("Audio playback error:", fallbackErr);
-            setIsPlaying(false);
-            setAudioError(fallbackErr?.message || 'Unable to play audio');
-          } finally {
-            setIsLoadingAudio(false);
-          }
-        } else {
-          console.error("Audio playback error:", primaryErr);
-          setIsPlaying(false);
-          setAudioError('Audio format not supported on this device');
-        }
-      }
-    };
-
-    const effectiveDuration = (duration && isFinite(duration) && duration > 0)
-      ? duration
-      : ((audioRef.current?.duration && isFinite(audioRef.current.duration) && audioRef.current.duration > 0) ? audioRef.current.duration : 0);
-
-    const seekByRatio = (ratio: number) => {
-      const audio = audioRef.current;
-      if (!audio || effectiveDuration <= 0) return;
-      const clamped = Math.min(1, Math.max(0, ratio));
-      const newTime = clamped * effectiveDuration;
-      try {
-        if (isFinite(audio.duration) && audio.duration > 0) {
-          audio.currentTime = newTime;
-        }
-      } catch {
-        // Ignore non-seekable streams before full load
-      }
-      setCurrentTime(newTime);
-      setProgress(clamped * 100);
-    };
-
-    const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-      e.stopPropagation();
-      const rect = e.currentTarget.getBoundingClientRect();
-      if (!rect.width) return;
-      seekByRatio((e.clientX - rect.left) / rect.width);
-    };
-
-    const handleSeekKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-      if (effectiveDuration <= 0) return;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        seekByRatio((currentTime + 2) / effectiveDuration);
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        seekByRatio((currentTime - 2) / effectiveDuration);
-      }
-    };
-
-    const formatTime = (time: number) => {
-      if (isNaN(time) || !isFinite(time) || time < 0) return '0:00';
-      const mins = Math.floor(time / 60);
-      const secs = Math.floor(time % 60);
-      return `${mins}:${secs.toString().padStart(2, '0')}`;
-    };
-
-    const displayTime = isPlaying || currentTime > 0 ? currentTime : effectiveDuration;
-
-    return (
-      <div
-        className={`audio-player-wrapper ${isMine ? 'audio-mine' : 'audio-theirs'}`}
-        onDoubleClick={(e) => e.stopPropagation()}
-      >
-        <audio ref={audioRef} src={resolvedSrc} className="hidden-audio" preload="metadata" />
-        <button
-          type="button"
-          className="play-btn"
-          onClick={togglePlay}
-          aria-label={isPlaying ? 'Pause voice message' : 'Play voice message'}
-          disabled={isLoadingAudio}
-        >
-          {isLoadingAudio ? (
-            <Loader2 size={16} className="spin" aria-hidden="true" />
-          ) : isPlaying ? (
-            <div style={{ width: '10px', height: '10px', background: 'currentColor', borderRadius: '1px' }} aria-hidden="true"></div>
-          ) : (
-            <div style={{ width: '0', height: '0', borderStyle: 'solid', borderWidth: '6px 0 6px 10px', borderColor: 'transparent transparent transparent currentColor', marginLeft: '2px' }} aria-hidden="true"></div>
-          )}
-        </button>
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '3px' }}>
-          <div
-            className="audio-progress"
-            role="slider"
-            tabIndex={0}
-            aria-label="Seek voice message"
-            aria-valuemin={0}
-            aria-valuemax={Math.round(effectiveDuration)}
-            aria-valuenow={Math.round(currentTime)}
-            onClick={handleSeek}
-            onKeyDown={handleSeekKeyDown}
-          >
-            <div className="audio-progress-bar" style={{ width: `${Math.min(100, Math.max(0, progress))}%`, transition: isPlaying ? 'width 0.1s linear' : 'none' }}></div>
-          </div>
-          {audioError && (
-            <span style={{ fontSize: '0.68rem', color: 'var(--danger)', lineHeight: 1.2 }}>
-              {audioError}
-            </span>
-          )}
-        </div>
-        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', minWidth: '35px', textAlign: 'right', fontFamily: 'monospace' }}>
-          {formatTime(displayTime)}
-        </span>
-      </div>
-    );
-  };
-
   const startPrivateInvite = (targetId: string, targetName: string, inviteType: 'public-invite' | 'room-join') => {
     const localPeerId = myIdRef.current || peerEngine.id;
     clearP2PReconnect();
@@ -3475,9 +3179,9 @@ Thank you!`
       {/* Paywall Subscription Modal */}
       {showPaywall && activeCallingUser && (
         <div className="paywall-overlay">
-          <div className="paywall-card">
+          <div className="paywall-card" role="dialog" aria-modal="true" aria-labelledby="plan-title">
             <button
-              className="icon-btn"
+              className="icon-btn" aria-label="Close payment options"
               style={{ position: 'absolute', top: '15px', right: '15px' }}
               onClick={handleCancelCall}
             >
@@ -3486,7 +3190,7 @@ Thank you!`
             <div className="paywall-crown">
               <Crown size={36} />
             </div>
-            <h3>{paywallTriggerReason === 'filter' ? 'Unlock Gender Filtering' : 'Unlock Match Calling'}</h3>
+            <h3 id="plan-title">{paywallTriggerReason === 'filter' ? 'Unlock Gender Filtering' : 'Unlock Match Calling'}</h3>
             <p>
               {paywallTriggerReason === 'filter'
                 ? 'Unlock Female & Male gender filters to call exactly who you want.'
@@ -3500,73 +3204,26 @@ Thank you!`
                 { amount: 100, duration: '1 Month', label: 'Monthly Pack', type: 'popular', badge: 'Popular' },
                 { amount: 150, duration: '3 Months', label: 'VIP Gold', type: 'vip', badge: '👑 Best Value' }
               ].map((plan) => (
-                <div
+                <button
+                  type="button"
+                  aria-pressed={selectedPlan?.amount === plan.amount}
                   key={plan.amount}
                   className={`plan-card ${plan.type} ${selectedPlan?.amount === plan.amount ? 'active' : ''}`}
                   onClick={() => handleSelectPlan(plan)}
                 >
+                  <span className="plan-indicator" aria-hidden="true">
+                    {selectedPlan?.amount === plan.amount && <Check size={15} />}
+                  </span>
                   {plan.badge && (
-                    <div className={`card-badge ${plan.type}-badge`}>
+                    <span className={`card-badge ${plan.type}-badge`}>
                       {plan.badge}
-                    </div>
+                    </span>
                   )}
-                  <div className="plan-card-duration">{plan.duration}</div>
-                  <div className="plan-card-price">₹{plan.amount}</div>
-                  <div className="plan-card-label">{plan.label}</div>
-                </div>
+                  <span className="plan-card-duration">{plan.duration}</span>
+                  <span className="plan-card-price">₹{plan.amount}</span>
+                  <span className="plan-card-label">{plan.label}</span>
+                </button>
               ))}
-            </div>
-
-            {/* Payment VPA Settings Panel (collapsible developer option) */}
-            <div style={{ marginTop: '10px', marginBottom: '10px', textAlign: 'left' }}>
-              <button
-                onClick={() => setShowPaymentSettings(!showPaymentSettings)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--primary)',
-                  fontSize: '0.75rem',
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                  padding: 0
-                }}
-              >
-                {showPaymentSettings ? 'Hide Payment Settings' : 'Payment Settings (Change UPI ID)'}
-              </button>
-
-              {showPaymentSettings && (
-                <div style={{
-                  background: 'rgba(255,255,255,0.03)',
-                  border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: '12px',
-                  padding: '12px',
-                  marginTop: '8px',
-                  animation: 'fadeIn 0.2s ease-out'
-                }}>
-                  <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block', marginBottom: '4px' }}>
-                    Receiver UPI ID (VPA) for testing:
-                  </label>
-                  <input
-                    type="text"
-                    value={targetUpiId}
-                    onChange={(e) => setTargetUpiId(e.target.value.trim())}
-                    placeholder="Enter UPI ID (e.g. name@okaxis)"
-                    style={{
-                      width: '100%',
-                      background: 'rgba(0,0,0,0.3)',
-                      border: '1px solid rgba(255,255,255,0.15)',
-                      borderRadius: '8px',
-                      padding: '8px',
-                      fontSize: '0.8rem',
-                      color: 'var(--text-main)',
-                      outline: 'none'
-                    }}
-                  />
-                  <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                    Change this to your own personal UPI VPA (e.g. `yourname@paytm`) to verify the links and QR codes work.
-                  </div>
-                </div>
-              )}
             </div>
 
             {selectedPlan && (
@@ -3574,7 +3231,7 @@ Thank you!`
                 <div style={{ fontSize: '0.9rem', color: 'var(--text-main)', marginBottom: '4px', fontWeight: 700 }}>
                   Step 1: Scan the QR Code to Pay
                 </div>
-                <div style={{ fontSize: '0.8rem', color: '#fbbf24', marginBottom: '14px', fontWeight: 600 }}>
+                <div style={{ fontSize: '0.8rem', color: 'var(--warning-text, #fbbf24)', marginBottom: '14px', fontWeight: 600 }}>
                   ⚠️ Pay exactly ₹{selectedPlan.amount} (Transaction will show ₹{selectedPlan.amount})
                 </div>
 
@@ -3582,6 +3239,7 @@ Thank you!`
                 <div className="qr-collapse-container">
                   <button
                     className="qr-collapse-header"
+                    aria-expanded={showQrCode}
                     onClick={() => setShowQrCode(!showQrCode)}
                     style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between' }}
                   >
@@ -3614,10 +3272,10 @@ Thank you!`
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '6px', textAlign: 'left', fontWeight: 600 }}>
                     Or manually transfer to UPI ID:
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
+                  <div className="upi-copy-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
                     <div style={{
                       flex: 1,
-                      background: 'rgba(0, 0, 0, 0.4)',
+                      background: 'var(--inset-bg, rgba(0, 0, 0, 0.4))',
                       border: '1px solid rgba(255, 255, 255, 0.1)',
                       borderRadius: '8px',
                       padding: '8px 12px',
@@ -3631,12 +3289,12 @@ Thank you!`
                       {targetUpiId}
                     </div>
                     <button
-                      onClick={handleCopyUpi}
+                      data-copied={copiedUpi} onClick={handleCopyUpi}
                       style={{
                         background: copiedUpi ? 'var(--primary)' : 'rgba(255, 255, 255, 0.1)',
                         border: '1px solid rgba(255, 255, 255, 0.2)',
                         borderRadius: '8px',
-                        color: copiedUpi ? 'black' : 'var(--text-main)',
+                        color: copiedUpi ? 'var(--on-primary, black)' : 'var(--text-main)',
                         padding: '8px 16px',
                         fontSize: '0.8rem',
                         fontWeight: 600,
@@ -3698,7 +3356,7 @@ Thank you!`
                         <button
                           type="button"
                           className="copy-email-btn"
-                          onClick={handleCopySupportEmail}
+                          data-copied={copiedSupportEmail} onClick={handleCopySupportEmail}
                           title="Copy Email Address"
                         >
                           {copiedSupportEmail ? <Check size={14} /> : <Copy size={14} />}
@@ -3737,15 +3395,15 @@ Thank you!`
                   <>
                     {verificationError && (
                       <div className="verification-error-alert">
-                        <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: '2px', color: '#f87171' }} />
+                        <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--error-text, #f87171)' }} />
                         <div>
-                          <div style={{ fontWeight: 700, color: '#f87171', marginBottom: '4px' }}>
+                          <div style={{ fontWeight: 700, color: 'var(--error-text, #f87171)', marginBottom: '4px' }}>
                             Verification Failed (Attempt {verificationAttempts} of 3)
                           </div>
-                          <div style={{ fontSize: '0.82rem', color: '#fca5a5', lineHeight: 1.45 }}>
+                          <div style={{ fontSize: '0.82rem', color: 'var(--error-text, #fca5a5)', lineHeight: 1.45 }}>
                             {verificationError}
                           </div>
-                          <div style={{ fontSize: '0.78rem', color: '#fbbf24', marginTop: '6px', fontWeight: 600 }}>
+                          <div style={{ fontSize: '0.78rem', color: 'var(--warning-text, #fbbf24)', marginTop: '6px', fontWeight: 600 }}>
                             ⚠️ {3 - verificationAttempts} chance{3 - verificationAttempts === 1 ? '' : 's'} remaining. Make sure the 12-digit UTR / Transaction ID is fully visible.
                           </div>
                         </div>
@@ -3802,7 +3460,7 @@ Thank you!`
                       onClick={handleVerifyPayment}
                       style={{
                         background: paymentScreenshot && !isVerifyingPayment ? 'var(--primary)' : 'rgba(255,255,255,0.05)',
-                        color: paymentScreenshot && !isVerifyingPayment ? 'black' : 'var(--text-muted)'
+                        color: paymentScreenshot && !isVerifyingPayment ? 'var(--on-primary, black)' : 'var(--text-muted)'
                       }}
                     >
                       {isVerifyingPayment ? (
@@ -3816,7 +3474,7 @@ Thank you!`
                     </button>
 
                     {isVerifyingPayment && (
-                      <div className="payment-warning-alert" style={{ background: 'rgba(59, 130, 246, 0.08)', borderColor: 'rgba(59, 130, 246, 0.25)', color: '#93c5fd' }}>
+                      <div className="payment-warning-alert" style={{ background: 'rgba(59, 130, 246, 0.08)', borderColor: 'rgba(59, 130, 246, 0.25)', color: 'var(--info-text, #93c5fd)' }}>
                         <Loader2 size={18} className="spin-animation" style={{ flexShrink: 0, marginTop: '2px' }} />
                         <span>Verifying transaction with UPI gateway, please wait...</span>
                       </div>
@@ -3931,11 +3589,12 @@ Thank you!`
 
         {/* Login Modal */}
         {showLoginModal && (
-          <div className="call-overlay" style={{ zIndex: 2000 }}>
+          <div className="call-overlay join-overlay" style={{ zIndex: 2000 }}>
             <div className="glass" style={{ padding: '2rem', borderRadius: '16px', maxWidth: '350px', width: '90%', textAlign: 'center', position: 'relative' }}>
               <button
                 className="icon-btn"
                 style={{ position: 'absolute', top: '15px', right: '15px' }}
+                aria-label="Close"
                 onClick={() => {
                   setShowLoginModal(false);
                   setLoginError('');
@@ -3951,6 +3610,7 @@ Thank you!`
                   <label style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '4px', display: 'block' }}>Display Name</label>
                   <input
                     className="input-field"
+                    aria-label="Display name"
                     placeholder="Enter your name (e.g. Rahul)..."
                     value={loginName}
                     onChange={e => {
@@ -4320,7 +3980,7 @@ Thank you!`
             <div className="whatsapp-top-bar" style={{ justifyContent: 'center' }}>
               <div className="whatsapp-call-sub" style={{ fontSize: '0.88rem' }}>
                 <Lock size={13} style={{ color: '#25d366' }} />
-                <span>WhatsApp {incomingCallRequest.isVideo ? 'Video' : 'Voice'} Call</span>
+                <span>MalluChat {incomingCallRequest.isVideo ? 'Video' : 'Voice'} Call</span>
               </div>
             </div>
 
@@ -4330,7 +3990,7 @@ Thank you!`
                 <div className="whatsapp-ripple-2"></div>
                 <div className="whatsapp-ripple-3"></div>
                 <div className="whatsapp-voice-avatar">
-                  👤
+                  {incomingCallRequest.fromName.slice(0, 2)}
                 </div>
               </div>
 
@@ -4349,14 +4009,14 @@ Thank you!`
               <button
                 className="whatsapp-ctrl-btn end-call"
                 onClick={handleRejectCall}
-                title="Decline Call"
+                data-label="Decline" title="Decline Call"
               >
                 <PhoneOff size={24} />
               </button>
               <button
                 className="whatsapp-ctrl-btn whatsapp-accept-btn"
                 onClick={handleAcceptCall}
-                title="Accept Call"
+                data-label="Accept" title="Accept Call"
               >
                 {incomingCallRequest.isVideo ? <Video size={24} /> : <Phone size={24} />}
               </button>
@@ -4367,33 +4027,30 @@ Thank you!`
         {/* WhatsApp-Style Calling Interface (Outgoing Ringing & Active Connected) */}
         {(inCall || (activeCallingUser && !showPaywall)) && (
           <div className="whatsapp-call-overlay">
-            {/* Top Bar Header */}
             <div className="whatsapp-top-bar">
               <div className="whatsapp-header-info">
-                <div className="whatsapp-contact-name">
-                  {activeCallingUser?.name || remoteUsername || 'User'}
-                </div>
                 <div className="whatsapp-call-sub">
-                  <Lock size={12} style={{ color: '#25d366' }} />
-                  <span>
-                    {!inCall
-                      ? 'Calling...'
-                      : (activeCallingUser?.isVideo || !isCameraOff ? 'WhatsApp Video Call' : 'WhatsApp Voice Call')}
-                  </span>
+                  {activeCallingUser?.isVideo || !isCameraOff ? <Video size={17} /> : <Phone size={16} />}
+                  <span>{viewMode === 'random' ? 'Demo' : 'MalluChat'} {activeCallingUser?.isVideo || !isCameraOff ? 'video' : 'voice'} call</span>
                 </div>
-                {inCall && (
-                  <div className="whatsapp-call-timer">
-                    <div className="whatsapp-timer-dot"></div>
-                    <span>{formatCallTime(callDuration)}</span>
-                  </div>
-                )}
-                {activeCallingUser?.locationText && (
-                  <div style={{ fontSize: '0.78rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '3px', marginTop: '2px' }}>
-                    <MapPin size={12} />
-                    <span>{activeCallingUser.locationText} • {activeCallingUser.calculatedDistance} km from {userLocationText}</span>
-                  </div>
+                {(activeCallingUser?.isVideo || !isCameraOff) && (
+                  <>
+                    <div className="whatsapp-contact-name">{activeCallingUser?.name || remoteUsername || 'User'}</div>
+                    {activeCallingUser?.locationText && (
+                      <div className="call-location">
+                        <MapPin size={13} />
+                        <span>{activeCallingUser.locationText} • {activeCallingUser.calculatedDistance} km from {userLocationText}</span>
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
+              {inCall && (
+                <div className="whatsapp-call-timer">
+                  <div className="whatsapp-timer-dot"></div>
+                  <span>{formatCallTime(callDuration)}</span>
+                </div>
+              )}
             </div>
 
             {/* Video Call Mode vs Voice Call Mode */}
@@ -4430,7 +4087,7 @@ Thank you!`
                     /* Video Off / Connecting Placeholder */
                     <div className="whatsapp-video-off-placeholder">
                       <div className="whatsapp-avatar-large">
-                        {activeCallingUser?.avatar || '👤'}
+                        {activeCallingUser?.avatar || remoteUsername?.slice(0, 2) || '?'}
                       </div>
                       <h2 style={{ color: 'white', margin: 0, fontSize: '1.4rem' }}>
                         {activeCallingUser?.name || remoteUsername || 'User'}
@@ -4503,7 +4160,7 @@ Thank you!`
                       />
                     ) : (
                       <div className="whatsapp-pip-off">
-                        <span style={{ fontSize: '1.4rem' }}>{activeCallingUser?.avatar || '👤'}</span>
+                        <span style={{ fontSize: '1.4rem' }}>{activeCallingUser?.avatar || remoteUsername?.slice(0, 2) || '?'}</span>
                         <span style={{ fontSize: '0.65rem' }}>Camera Off</span>
                       </div>
                     )
@@ -4516,28 +4173,28 @@ Thank you!`
                   <button
                     className="whatsapp-ctrl-btn"
                     onClick={handleSwitchCamera}
-                    title="Switch Camera (Front/Back)"
+                    data-label="Flip" title="Switch Camera (Front/Back)"
                   >
                     <SwitchCamera size={22} />
                   </button>
                   <button
                     className={`whatsapp-ctrl-btn ${isCameraOff ? 'off' : ''}`}
                     onClick={isCameraOff ? handleTurnCameraOn : handleTurnCameraOff}
-                    title="Toggle Video"
+                    data-label={isCameraOff ? 'Video on' : 'Video off'} aria-pressed={isCameraOff} title={isCameraOff ? 'Video on' : 'Video off'}
                   >
                     {isCameraOff ? <VideoOff size={22} /> : <Video size={22} />}
                   </button>
                   <button
                     className={`whatsapp-ctrl-btn ${isMicMuted ? 'off' : ''}`}
                     onClick={toggleMute}
-                    title="Mute Microphone"
+                    data-label={isMicMuted ? 'Unmute' : 'Mute'} aria-pressed={isMicMuted} title={isMicMuted ? 'Unmute' : 'Mute'}
                   >
                     {isMicMuted ? <MicOff size={22} /> : <Mic size={22} />}
                   </button>
                   <button
                     className={`whatsapp-ctrl-btn ${isSpeakerMuted ? 'off' : ''}`}
                     onClick={toggleSpeaker}
-                    title="Mute Speaker Audio"
+                    data-label={isSpeakerMuted ? 'Sound on' : 'Sound off'} aria-pressed={isSpeakerMuted} title={isSpeakerMuted ? 'Sound on' : 'Sound off'}
                   >
                     {isSpeakerMuted ? <VolumeX size={22} /> : <Volume2 size={22} />}
                   </button>
@@ -4546,7 +4203,7 @@ Thank you!`
                       className="whatsapp-ctrl-btn"
                       style={{ background: '#f59e0b', color: '#000' }}
                       onClick={handleSkipCall}
-                      title="Skip to Next Match"
+                      data-label="Skip" title="Skip to Next Match"
                     >
                       <Shuffle size={22} />
                     </button>
@@ -4554,7 +4211,7 @@ Thank you!`
                   <button
                     className="whatsapp-ctrl-btn end-call"
                     onClick={inCall ? () => handleEndCall() : handleCancelCall}
-                    title="End Call"
+                    data-label="End" title="End Call"
                   >
                     <PhoneOff size={24} />
                   </button>
@@ -4568,7 +4225,7 @@ Thank you!`
                   <div className="whatsapp-ripple-2"></div>
                   <div className="whatsapp-ripple-3"></div>
                   <div className="whatsapp-voice-avatar">
-                    {activeCallingUser?.avatar || '👤'}
+                    {activeCallingUser?.avatar || remoteUsername?.slice(0, 2) || '?'}
                   </div>
                 </div>
 
@@ -4579,11 +4236,12 @@ Thank you!`
                   {!inCall ? 'Calling...' : 'Voice Call Active'}
                 </div>
                 <div className="whatsapp-voice-meta">
-                  <Lock size={12} />
-                  <span>End-to-end encrypted</span>
+                  {viewMode === 'random' ? <span>Simulated call with a demo profile</span> : (
+                    <><Lock size={12} /><span>End-to-end encrypted</span></>
+                  )}
                 </div>
                 {activeCallingUser?.locationText && (
-                  <div style={{ fontSize: '0.8rem', color: '#10b981', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '6px' }}>
+                  <div className="call-location">
                     <MapPin size={12} />
                     <span>{activeCallingUser.locationText} • {activeCallingUser.calculatedDistance} km from {userLocationText}</span>
                   </div>
@@ -4594,21 +4252,21 @@ Thank you!`
                   <button
                     className={`whatsapp-ctrl-btn ${isSpeakerMuted ? 'off' : ''}`}
                     onClick={toggleSpeaker}
-                    title="Speaker Audio"
+                    data-label={isSpeakerMuted ? 'Sound on' : 'Sound off'} aria-pressed={isSpeakerMuted} title={isSpeakerMuted ? 'Sound on' : 'Sound off'}
                   >
                     {isSpeakerMuted ? <VolumeX size={22} /> : <Volume2 size={22} />}
                   </button>
                   <button
                     className="whatsapp-ctrl-btn"
                     onClick={handleTurnCameraOn}
-                    title="Switch to Video Call"
+                    data-label="Video" title="Switch to Video Call"
                   >
                     <Video size={22} />
                   </button>
                   <button
                     className={`whatsapp-ctrl-btn ${isMicMuted ? 'off' : ''}`}
                     onClick={toggleMute}
-                    title="Mute Microphone"
+                    data-label={isMicMuted ? 'Unmute' : 'Mute'} aria-pressed={isMicMuted} title={isMicMuted ? 'Unmute' : 'Mute'}
                   >
                     {isMicMuted ? <MicOff size={22} /> : <Mic size={22} />}
                   </button>
@@ -4617,7 +4275,7 @@ Thank you!`
                       className="whatsapp-ctrl-btn"
                       style={{ background: '#f59e0b', color: '#000' }}
                       onClick={handleSkipCall}
-                      title="Skip to Next Match"
+                      data-label="Skip" title="Skip to Next Match"
                     >
                       <Shuffle size={22} />
                     </button>
@@ -4625,7 +4283,7 @@ Thank you!`
                   <button
                     className="whatsapp-ctrl-btn end-call"
                     onClick={inCall ? () => handleEndCall() : handleCancelCall}
-                    title="End Call"
+                    data-label="End" title="End Call"
                   >
                     <PhoneOff size={24} />
                   </button>
@@ -4659,7 +4317,7 @@ Thank you!`
                   {viewMode === 'public'
                     ? `${liveUsers} Online right now`
                     : viewMode === 'random'
-                      ? `${demoUsers.filter(p => p.status === 'online').length} nearby active users`
+                      ? `${demoUsers.filter(p => p.status === 'online').length} demo profiles online`
                       : (status === 'connected' ? 'Secure Connect' : 'Waiting for User...')}
                 </div>
               </div>
@@ -4686,7 +4344,7 @@ Thank you!`
                 aria-label="Guides and Support"
                 aria-expanded={showMobileInfo}
               >
-                <HelpCircle size={19} aria-hidden="true" />
+                <EllipsisVertical size={23} aria-hidden="true" />
               </button>
               <nav
                 className="mobile-guides-dropdown glass"
@@ -4697,6 +4355,7 @@ Thank you!`
               >
                 <a href="/mallu-chat-online/">Mallu Chat Guide</a>
                 <a href="/mallu-chat-rooms/">Kerala Chat Rooms</a>
+                <a href="/kerala-chat/">Kerala Chat Community</a>
                 <a href="/mallu-stranger-chat/">Stranger Chat</a>
                 <a href="/mallu-video-call/">WebRTC Video Call</a>
                 <a href="/privacy/">Privacy Policy</a>
@@ -4758,11 +4417,7 @@ Thank you!`
               {/* Matches List Grid */}
               <div className="matches-grid">
                 {demoUsers
-                  .filter(profile => {
-                    const matchesGender = genderFilter === 'all' || profile.gender === genderFilter;
-                    const isOnline = profile.status === 'online';
-                    return matchesGender && isOnline;
-                  })
+                  .filter(profile => genderFilter === 'all' || profile.gender === genderFilter)
                   .map((profile, idx) => {
                     const locInfo = getProfileLocationAndDistance(profile, userCoords, idx);
                     return {
@@ -4776,7 +4431,14 @@ Thank you!`
                     const isOnline = profile.status === 'online';
 
                     return (
-                      <div key={profile.id} className="match-card glass">
+                      <div
+                        key={profile.id}
+                        className="match-card glass"
+                        onPointerDown={event => event.currentTarget.classList.add('is-pressed')}
+                        onPointerUp={event => event.currentTarget.classList.remove('is-pressed')}
+                        onPointerCancel={event => event.currentTarget.classList.remove('is-pressed')}
+                        onPointerLeave={event => event.currentTarget.classList.remove('is-pressed')}
+                      >
                         <div className={`match-avatar-container ${isOnline ? 'online' : ''}`}>
                           <div className="match-avatar">
                             {profile.avatar}
@@ -4787,6 +4449,7 @@ Thank you!`
                         <div className="match-info">
                           <div className="match-name-row">
                             <span className="match-name">{profile.name}</span>
+                            {!isOnline && <span className="offline-label">Offline</span>}
                           </div>
                           <div className="match-location">
                             <span>{profile.locationText}</span>
@@ -4797,8 +4460,9 @@ Thank you!`
 
                         <button
                           className={`match-call-btn ${profile.hasVideo ? 'video' : ''}`}
+                          disabled={!isOnline}
                           onClick={() => handleCallDemoUser(profile, !!profile.hasVideo)}
-                          title={`${profile.hasVideo ? 'Video Call' : 'Call'} ${profile.name}`}
+                          title={isOnline ? `${profile.hasVideo ? 'Video Call' : 'Call'} ${profile.name}` : `${profile.name} is offline`}
                         >
                           {profile.hasVideo ? <Video size={18} /> : <Phone size={18} />}
                         </button>
@@ -4811,7 +4475,7 @@ Thank you!`
 
           {/* Waiting Room State (Private only) */}
           {viewMode === 'private' && status !== 'connected' && (
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
+            <div className="room-lobby" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
               <div style={{ padding: '2rem', background: 'rgba(0,0,0,0.2)', borderRadius: '16px', textAlign: 'center', maxWidth: '300px' }}>
                 <LinkIcon size={40} color="var(--primary)" style={{ marginBottom: '1rem' }} />
                 <h3 style={{ marginBottom: '1rem' }}>{status === 'connecting' ? `Connecting to ${remoteUsername}...` : 'Your Room is Ready'}</h3>
@@ -4855,7 +4519,8 @@ Thank you!`
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
                       <input
                         className="input-field"
-                        placeholder="Code (e.g. A48FXY)"
+                        aria-label="Room code"
+                        placeholder="Room code"
                         value={roomId}
                         onChange={e => setRoomId(e.target.value.toUpperCase())}
                         onKeyDown={e => {
@@ -4885,6 +4550,18 @@ Thank you!`
           {/* Chat Messages */}
           {(viewMode === 'public' || status === 'connected') && (
             <div ref={chatContainerRef} className="chat-messages" onScroll={handleChatScroll} style={{ paddingBottom: '10px' }}>
+              {viewMode === 'public' && !publicMessages.some(isPublicChatMessage) && (
+                <div className="chat-welcome">
+                  <div className="room-icon"><Users size={36} /></div>
+                  <h2>MalluChat</h2>
+                  <p>Anyone can see messages in this public chat.</p>
+                  {!username && (
+                    <button className="btn btn-primary" onClick={() => setShowLoginModal(true)}>
+                      Join chat
+                    </button>
+                  )}
+                </div>
+              )}
               <div className="system-message">
                 {viewMode === 'public'
                   ? 'Welcome to Mallu Public Chat. Anyone can see messages here.'
@@ -4903,6 +4580,7 @@ Thank you!`
                   <motion.div
                     key={msg.id}
                     id={`msg-${msg.id}`}
+                    data-tone={typeof msg.senderName === 'string' ? msg.senderName.charCodeAt(0) % 3 : 0}
                     className={`message-wrapper ${isMine ? 'msg-sent' : 'msg-received'} ${isTwingleAd ? 'twingle-ad-wrapper' : ''}`}
                     onDoubleClick={() => viewMode === 'private' && !isMine && !isTwingleAd && handleReaction(msg.id)}
                     style={{ cursor: (!isMine && viewMode === 'private' && !isTwingleAd) ? 'pointer' : 'default' }}
@@ -5007,7 +4685,7 @@ Thank you!`
                       )}
                     </div>
                     <div className="message-time">
-                      {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      <time>{new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time>
                       {isTwingleAd && (
                         <span style={{ marginLeft: '4px', opacity: 0.85 }}>
                           • <strong style={{ color: 'var(--primary)' }}>Twingle.online</strong> (Sponsored)
@@ -5015,6 +4693,7 @@ Thank you!`
                       )}
                       {!isMine && msg.type !== 'ad' && !isTwingleAd && (
                         <span
+                          className={viewMode === 'public' ? 'private-invite' : 'private-name'}
                           style={{
                             marginLeft: '4px',
                             cursor: viewMode === 'public' ? 'pointer' : 'default',
@@ -5111,7 +4790,8 @@ Thank you!`
                     <input
                       type="text"
                       className="chat-input"
-                      placeholder={viewMode === 'public' ? (username ? "Send to public..." : "Tap to join & chat...") : "Type a secure message..."}
+                      aria-label="Message"
+                      placeholder={viewMode === 'public' && !username ? "Tap to join chat" : "Message"}
                       value={viewMode === 'public' ? publicInput : inputText}
                       onFocus={() => {
                         if (viewMode === 'public' && !username) {
@@ -5155,7 +4835,7 @@ Thank you!`
                       style={{ background: 'rgba(255,255,255,0.08)', color: 'var(--primary)', border: '1px solid var(--panel-border)' }}
                       title="Send GIF"
                     >
-                      <ImageIcon size={20} />
+                      <ImageIcon size={20} /><span className="gif-label">GIF</span>
                     </button>
 
                     <label
@@ -5215,22 +4895,22 @@ Thank you!`
           )}
 
           {/* Bottom Navigation Bar */}
-          <div className="bottom-bar-nav">
-            <div className={`nav-item ${viewMode === 'public' ? 'active' : ''}`} onClick={() => setViewMode('public')}>
-              <Users size={24} />
+          <nav className="bottom-bar-nav" aria-label="Chat sections">
+            <button type="button" aria-pressed={viewMode === 'public'} className={`nav-item ${viewMode === 'public' ? 'active' : ''}`} onClick={() => setViewMode('public')}>
+              <MessageCircle size={24} />
               World
-            </div>
-            <div className={`nav-item ${viewMode === 'random' ? 'active' : ''}`} onClick={() => {
+            </button>
+            <button type="button" aria-pressed={viewMode === 'random'} className={`nav-item ${viewMode === 'random' ? 'active' : ''}`} onClick={() => {
               if (!username) {
                 setShowLoginModal(true);
                 return;
               }
               setViewMode('random');
             }}>
-              <PhoneCall size={24} className={viewMode === 'random' ? '' : 'calling-icon-anim'} />
+              <PhoneCall size={24} className="nearby-phone" />
               Nearby Users
-            </div>
-            <div className={`nav-item ${viewMode === 'private' ? 'active' : ''}`} onClick={() => {
+            </button>
+            <button type="button" aria-pressed={viewMode === 'private'} className={`nav-item ${viewMode === 'private' ? 'active' : ''}`} onClick={() => {
               if (!username && viewMode === 'public') {
                 setShowLoginModal(true);
                 return;
@@ -5239,8 +4919,8 @@ Thank you!`
             }}>
               <Lock size={24} />
               Private Space
-            </div>
-          </div>
+            </button>
+          </nav>
         </div>
       </div>
 
@@ -5256,6 +4936,7 @@ Thank you!`
             <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.2rem' }}>Guides &amp; Features</div>
             <a href="/mallu-chat-online/" className="sidebar-guide-link">Mallu Chat Online Guide</a>
             <a href="/mallu-chat-rooms/" className="sidebar-guide-link">Kerala Chat Rooms</a>
+            <a href="/kerala-chat/" className="sidebar-guide-link">Kerala Chat Community</a>
             <a href="/mallu-stranger-chat/" className="sidebar-guide-link">1-on-1 Stranger Chat</a>
             <a href="/mallu-video-call/" className="sidebar-guide-link">WebRTC Video Calling</a>
           </nav>

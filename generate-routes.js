@@ -121,7 +121,7 @@ const canonicalRoutes = {
   },
 };
 
-// Legacy doorway/typo/adult slugs consolidated cleanly via noindex + canonical + instant redirect
+// Legacy doorway/typo slugs consolidated cleanly via noindex + canonical + instant redirect
 const legacyRedirectTargets = {
   'mallu-online-chat': '/mallu-chat-online/',
   'mallu-chating-online': '/mallu-chat-online/',
@@ -160,10 +160,6 @@ const legacyRedirectTargets = {
   'mallu-random-video-call': '/mallu-video-call/',
   'mallu-random-video-calling': '/mallu-video-call/',
   'mallu-random-call': '/mallu-video-call/',
-
-  'mallu-kambi-chat': '/',
-  'mallu-kambi-chatting': '/',
-  'mallu-kambi-talk': '/',
 };
 
 const distDir = path.join(__dirname, 'dist');
@@ -228,6 +224,7 @@ ${paragraphsHtml}${bulletsHtml}
             <li><a href="/">Live Chat Home</a></li>
             <li><a href="/mallu-chat-online/">Mallu Chat Guide</a></li>
             <li><a href="/mallu-chat-rooms/">Chat Rooms</a></li>
+            <li><a href="/kerala-chat/">Kerala Chat</a></li>
             <li><a href="/mallu-stranger-chat/">Stranger Chat</a></li>
             <li><a href="/mallu-video-call/">Video Calling</a></li>
             <li><a href="/privacy/">Privacy Policy</a></li>

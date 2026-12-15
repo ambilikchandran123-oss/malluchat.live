@@ -69,9 +69,9 @@ const PageHeader = ({ title }: { title: string }) => (
         ← Back to Live Chat
       </a>
     </div>
-    <a href="/" style={{
+    <a href="/" className="page-cta" style={{
       background: 'var(--primary)',
-      color: '#000',
+      color: 'var(--on-primary, #000)',
       padding: '0.75rem 1.4rem',
       borderRadius: '12px',
       textDecoration: 'none',
@@ -89,13 +89,13 @@ const PageHeader = ({ title }: { title: string }) => (
 
 const GuideSection = ({ title, children }: { title: string; children: React.ReactNode }) => (
   <section style={{ marginBottom: '1.75rem' }}>
-    <h2 style={{ color: '#fff', marginBottom: '0.6rem', fontSize: '1.25rem' }}>{title}</h2>
+    <h2 style={{ color: 'var(--heading, #fff)', marginBottom: '0.6rem', fontSize: '1.25rem' }}>{title}</h2>
     <div style={{ color: 'var(--text-muted)', fontSize: '0.96rem' }}>{children}</div>
   </section>
 );
 
 const CallToActionBanner = ({ title, description, buttonLabel }: { title: string; description: string; buttonLabel: string }) => (
-  <div style={{
+  <div className="page-intro" style={{
     background: 'linear-gradient(135deg, rgba(74, 222, 128, 0.1) 0%, rgba(6, 95, 70, 0.2) 100%)',
     padding: '2rem 1.5rem',
     borderRadius: '20px',
@@ -108,9 +108,9 @@ const CallToActionBanner = ({ title, description, buttonLabel }: { title: string
     <p style={{ color: 'var(--text-main)', fontSize: '1rem', marginBottom: '1.5rem', maxWidth: '540px', marginInline: 'auto' }}>
       {description}
     </p>
-    <a href="/" style={{
+    <a href="/" className="page-cta" style={{
       background: 'var(--primary)',
-      color: '#000',
+      color: 'var(--on-primary, #000)',
       padding: '0.9rem 2.2rem',
       borderRadius: '14px',
       textDecoration: 'none',
@@ -131,6 +131,7 @@ const GuideFooter = () => (
       <a href="/" style={{ color: 'var(--text-muted)', textDecoration: 'none', background: 'rgba(255,255,255,0.05)', padding: '6px 12px', borderRadius: '8px' }}>Live Chat Home</a>
       <a href="/mallu-chat-online/" style={{ color: 'var(--text-muted)', textDecoration: 'none', background: 'rgba(255,255,255,0.05)', padding: '6px 12px', borderRadius: '8px' }}>Mallu Chat Guide</a>
       <a href="/mallu-chat-rooms/" style={{ color: 'var(--text-muted)', textDecoration: 'none', background: 'rgba(255,255,255,0.05)', padding: '6px 12px', borderRadius: '8px' }}>Kerala Chat Rooms</a>
+      <a href="/kerala-chat/" style={{ color: 'var(--text-muted)', textDecoration: 'none', background: 'rgba(255,255,255,0.05)', padding: '6px 12px', borderRadius: '8px' }}>Kerala Chat</a>
       <a href="/mallu-stranger-chat/" style={{ color: 'var(--text-muted)', textDecoration: 'none', background: 'rgba(255,255,255,0.05)', padding: '6px 12px', borderRadius: '8px' }}>Stranger Chat</a>
       <a href="/mallu-video-call/" style={{ color: 'var(--text-muted)', textDecoration: 'none', background: 'rgba(255,255,255,0.05)', padding: '6px 12px', borderRadius: '8px' }}>Video Calling</a>
       <a href="/privacy/" style={{ color: 'var(--text-muted)', textDecoration: 'none', background: 'rgba(255,255,255,0.05)', padding: '6px 12px', borderRadius: '8px' }}>Privacy Policy</a>
@@ -180,7 +181,7 @@ const PillarGuidePage = ({ data }: { data: PillarData }) => {
         <GuideSection title="Frequently Asked Questions">
           {data.faqs.map((faq, idx) => (
             <details key={idx} style={{ marginBottom: '0.65rem' }} open>
-              <summary style={{ cursor: 'pointer', fontWeight: 600, color: '#fff' }}>{faq.q}</summary>
+              <summary style={{ cursor: 'pointer', fontWeight: 600, color: 'var(--heading, #fff)' }}>{faq.q}</summary>
               <p style={{ marginTop: '0.35rem' }}>{faq.a}</p>
             </details>
           ))}
@@ -199,3 +200,5 @@ export const MalluChatRoomsPage = () => <PillarGuidePage data={seoPillars['mallu
 export const StrangersMalluChatPage = () => <PillarGuidePage data={seoPillars['mallu-stranger-chat']} />;
 
 export const MalluVideoCallPage = () => <PillarGuidePage data={seoPillars['mallu-video-call']} />;
+
+export const KeralaChatPage = () => <PillarGuidePage data={seoPillars['kerala-chat']} />;

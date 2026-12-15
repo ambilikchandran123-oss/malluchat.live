@@ -189,5 +189,52 @@
         "a": "Yes. Supported mobile browsers include a camera-switch control right inside the active video call overlay."
       }
     ]
+  },
+  "kerala-chat": {
+    "path": "/kerala-chat/",
+    "title": "Kerala Chat — Free Malayalam Friends & NRI Chat | MalluChat",
+    "description": "Join Kerala Chat on MalluChat to meet Malayalam friends from Kochi, Trivandrum, Kozhikode, Thrissur, and Gulf NRI hubs free without signup.",
+    "h1": "Kerala Chat — Free Malayalam Friends & NRI Community",
+    "ctaTitle": "Connect with Kerala & Global Malayalis",
+    "ctaDesc": "Chat live with people across all 14 Kerala districts and Malayali NRI communities worldwide with zero account registration.",
+    "ctaButton": "Join Kerala Chat Free →",
+    "sections": [
+      {
+        "title": "All 14 Kerala Districts & Worldwide NRI Hubs",
+        "paragraphs": [
+          "Kerala Chat on MalluChat brings together Malayalis across Ernakulam (Kochi), Thiruvananthapuram, Kozhikode, Thrissur, Malappuram, Kannur, Kollam, Alappuzha, Kottayam, Palakkad, Idukki, Wayanad, Pathanamthitta, and Kasaragod alongside Malayali NRIs living across the UAE, Qatar, Oman, Saudi Arabia, Europe, and North America."
+        ],
+        "bullets": [
+          "Regional & Local Conversations: Chat about Malayalam cinema, cricket, football, tech campuses, travel spots, and local city updates.",
+          "Malayalam & Manglish Support: Communicate comfortably in Malayalam script or everyday Manglish without formatting barriers.",
+          "Nearby Users & Direct Invites: Discover active profiles across Kerala towns and start consent-based 1-on-1 conversations."
+        ]
+      },
+      {
+        "title": "Safe, Respectful & Registration-Free Experience",
+        "paragraphs": [
+          "MalluChat keeps participation open without collecting phone numbers, OTP codes, or passwords while enforcing strict 18+ community guidelines and automated anti-spam protection."
+        ],
+        "bullets": [
+          "Zero Registration Walls: Pick a display alias and join conversations in seconds.",
+          "Consent-Based Private Space: Switch to encrypted 1-on-1 peer-to-peer WebRTC chat only when both users accept.",
+          "Respectful Community Rules: Abuse, spam flooding, and non-consensual behavior are prohibited under our Acceptable Use Policy."
+        ]
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Which Kerala cities and regions are active on MalluChat?",
+        "a": "Users connect from across all 14 Kerala districts—including Kochi, Thiruvananthapuram, Kozhikode, Thrissur, Malappuram, and Kannur—as well as Gulf and international Malayali NRI hubs."
+      },
+      {
+        "q": "Is Kerala Chat free to use without signing up?",
+        "a": "Yes. You can join Public Chat, browse Nearby Users, send voice notes or photos, and accept 1-on-1 Private Space invites without creating an account."
+      },
+      {
+        "q": "Can Malayalis living outside Kerala join Kerala Chat?",
+        "a": "Yes. MalluChat runs directly in any modern browser worldwide so NRIs in the GCC, UK, US, Australia, and beyond can stay connected."
+      }
+    ]
   }
 }

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Search, X, Upload, Link as LinkIcon, Loader2, Sparkles, Image as ImageIcon } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Search, X, Upload, Link as LinkIcon, Loader2, Film, Image as ImageIcon } from 'lucide-react';
+import './GifPickerModal.css';
 import { uploadOrCompressImage } from '../utils/image-uploader';
 
 interface GifPickerModalProps {
@@ -10,6 +11,24 @@ interface GifPickerModalProps {
 
 // Authentic Verified Malayalam Movie & Character GIFs
 const CURATED_GIFS: Record<string, { id: string; url: string; title: string; tags?: string[] }[]> = {
+  reactions: [
+    { id: 'ml-adipoli', url: '/reactions/adipoli.gif', title: 'അടിപൊളി!', tags: ['adipoli', 'malayalam', 'awesome super great'] },
+    { id: 'ml-ayyo', url: '/reactions/ayyo.gif', title: 'അയ്യോ!', tags: ['ayyo', 'malayalam', 'oops shock'] },
+    { id: 'ml-ishtam', url: '/reactions/ishtam.gif', title: 'ഇഷ്ടം', tags: ['ishtam', 'malayalam', 'love heart'] },
+    { id: 'ml-haha', url: '/reactions/haha.gif', title: 'ഹ ഹ ഹ!', tags: ['haha', 'malayalam', 'laugh funny comedy'] },
+    { id: 'ml-namaskaram', url: '/reactions/namaskaram.gif', title: 'നമസ്കാരം', tags: ['namaskaram', 'malayalam', 'hello hi'] },
+    { id: 'ml-enthaa', url: '/reactions/enthaa.gif', title: 'എന്താ?', tags: ['enthaa', 'malayalam', 'what confused'] },
+    { id: 'ml-kidu', url: '/reactions/kidu.gif', title: 'കിടു!', tags: ['kidu', 'malayalam', 'cool nice'] },
+    { id: 'ml-sheri', url: '/reactions/sheri.gif', title: 'ശരി', tags: ['sheri', 'malayalam', 'okay ok yes'] },
+    { id: 'ml-venda', url: '/reactions/venda.gif', title: 'വേണ്ട', tags: ['venda', 'malayalam', 'no nope'] },
+    { id: 'ml-chaya', url: '/reactions/chaya.gif', title: 'ചായ ആയാലോ?', tags: ['chaya', 'malayalam', 'tea break'] },
+    { id: 'ml-nanni', url: '/reactions/nanni.gif', title: 'നന്ദി', tags: ['nanni', 'malayalam', 'thanks thank you'] },
+    { id: 'ml-poli', url: '/reactions/poli.gif', title: 'പൊളിച്ചു!', tags: ['poli', 'malayalam', 'polichu wow'] },
+    { id: 'ml-poda', url: '/reactions/poda.gif', title: 'പോടാ!', tags: ['poda', 'malayalam', 'go away angry'] },
+    { id: 'ml-sugham', url: '/reactions/sugham.gif', title: 'സുഖമാണോ?', tags: ['sugham', 'malayalam', 'sukhamano how are you'] },
+    { id: 'ml-urakkam', url: '/reactions/urakkam.gif', title: 'ഉറക്കം വരുന്നു', tags: ['urakkam', 'malayalam', 'sleep good night'] },
+    { id: 'ml-ummah', url: '/reactions/ummah.gif', title: 'ഉമ്മ!', tags: ['ummah', 'malayalam', 'kiss umma love'] },
+  ],
   malayalam: [
     { id: 'm1', url: 'https://media.giphy.com/media/SPxbUDEqoJMFfzIo4o/giphy.gif', title: 'Manavalan Glasses (Salim Kumar)', tags: ['salimkumar', 'manavalan', 'malayalam', 'funny'] },
     { id: 'm2', url: 'https://media.giphy.com/media/Air56nKsn1iAoPm5RZ/giphy.gif', title: 'Mohanlal Salute Mass', tags: ['mohanlal', 'lalettan', 'mass', 'malayalam'] },
@@ -64,6 +83,7 @@ const CURATED_GIFS: Record<string, { id: string; url: string; title: string; tag
 };
 
 const CATEGORIES = [
+  { id: 'reactions', label: '💬 മലയാളം' },
   { id: 'malayalam', label: '🌴 Mallu Memes' },
   { id: 'mohanlal', label: '👑 Mohanlal' },
   { id: 'mammootty', label: '🔥 Mammootty' },
@@ -74,64 +94,25 @@ const CATEGORIES = [
 
 export const GifPickerModal: React.FC<GifPickerModalProps> = ({ isOpen, onClose, onSelectGif }) => {
   const [activeTab, setActiveTab] = useState<'search' | 'upload'>('search');
-  const [selectedCategory, setSelectedCategory] = useState<string>('malayalam');
+  const [selectedCategory, setSelectedCategory] = useState<string>('reactions');
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [gifs, setGifs] = useState<{ id: string; url: string; title: string }[]>(CURATED_GIFS.malayalam);
-  const [loading, setLoading] = useState<boolean>(false);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [customUrl, setCustomUrl] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
 
-  // Upload/Custom URL state
-  const [customUrl, setCustomUrl] = useState<string>('');
-  const [isUploading, setIsUploading] = useState<boolean>(false);
-
-  // Search logic: matches local Malayalam tags and title
-  const performSearch = useCallback((query: string) => {
-    const q = query.toLowerCase().trim();
-    if (!q) {
-      setGifs(CURATED_GIFS[selectedCategory] || CURATED_GIFS.malayalam);
-      return;
-    }
-
-    setLoading(true);
-
-    // Filter local curated list matching search query
-    const allLocalGifs = Object.values(CURATED_GIFS).flat();
-    const matchedLocal = allLocalGifs.filter(gif =>
-      gif.title.toLowerCase().includes(q) ||
-      gif.tags?.some(t => t.toLowerCase().includes(q))
-    );
-
-    // Deduplicate local matches
-    const localMap = new Map<string, { id: string; url: string; title: string }>();
-    matchedLocal.forEach(item => localMap.set(item.id, item));
-
-    const results = Array.from(localMap.values());
-    if (results.length > 0) {
-      setGifs(results);
-    } else {
-      setGifs(CURATED_GIFS[selectedCategory] || CURATED_GIFS.malayalam);
-    }
-    setLoading(false);
-  }, [selectedCategory]);
-
-  // Handle Search Input Change with Debounce
   useEffect(() => {
-    if (!searchQuery.trim()) {
-      setGifs(CURATED_GIFS[selectedCategory] || CURATED_GIFS.malayalam);
-      return;
-    }
+    const sheet = dialog.current;
+    if (isOpen) sheet?.showModal();
+    return () => sheet?.close();
+  }, [isOpen]);
 
-    const timer = setTimeout(() => {
-      performSearch(searchQuery);
-    }, 200);
-
-    return () => clearTimeout(timer);
-  }, [searchQuery, selectedCategory, performSearch]);
-
-  const handleCategoryClick = (catId: string) => {
-    setSelectedCategory(catId);
-    setSearchQuery('');
-    setGifs(CURATED_GIFS[catId] || CURATED_GIFS.malayalam);
-  };
+  const query = searchQuery.trim().toLowerCase();
+  const matches = query ? Object.values(CURATED_GIFS).flat().filter(gif =>
+    gif.title.toLowerCase().includes(query) || gif.tags?.some(tag => tag.includes(query) || tag.includes(query.replace(/\s+/g, '')))
+  ) : [];
+  const gifs = matches.length
+    ? Array.from(new Map(matches.map(gif => [gif.id, gif])).values())
+    : CURATED_GIFS[selectedCategory];
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const inputEl = e.currentTarget;
@@ -172,362 +153,80 @@ export const GifPickerModal: React.FC<GifPickerModalProps> = ({ isOpen, onClose,
   if (!isOpen) return null;
 
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 3000,
-        background: 'rgba(0,0,0,0.7)',
-        backdropFilter: 'blur(12px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1rem'
-      }}
-      onClick={onClose}
-    >
-      <div
-        className="glass"
-        style={{
-          width: '100%',
-          maxWidth: '540px',
-          maxHeight: '85vh',
-          borderRadius: '20px',
-          border: '1px solid var(--panel-border)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
-          background: 'var(--panel-bg)'
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div
-          style={{
-            padding: '1rem 1.25rem',
-            borderBottom: '1px solid var(--panel-border)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            background: 'rgba(255,255,255,0.03)'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Sparkles size={20} style={{ color: 'var(--primary)' }} />
-            <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-main)' }}>
-              Send Mallu & Malayalam GIFs
-            </h3>
-          </div>
-
-          <button
-            onClick={onClose}
-            className="icon-btn"
-            style={{ padding: '6px', borderRadius: '50%', background: 'rgba(255,255,255,0.1)', cursor: 'pointer' }}
-          >
-            <X size={18} />
+    <dialog ref={dialog} className="gif-picker" aria-label="Malayalam GIFs"
+      onCancel={onClose} onClick={event => {
+        if (event.target === event.currentTarget) onClose();
+      }}>
+      <div className="gif-sheet">
+        <header>
+          <Film size={22} />
+          <h3>Malayalam GIFs</h3>
+          <button aria-label="Close GIF picker" onClick={onClose}><X size={22} /></button>
+        </header>
+        <div className="gif-tabs">
+          <button aria-pressed={activeTab === 'search'} onClick={() => setActiveTab('search')}>
+            <Search size={17} /> Browse
+          </button>
+          <button aria-pressed={activeTab === 'upload'} onClick={() => setActiveTab('upload')}>
+            <Upload size={17} /> Upload or link
           </button>
         </div>
-
-        {/* Navigation Tabs */}
-        <div
-          style={{
-            display: 'flex',
-            borderBottom: '1px solid var(--panel-border)',
-            background: 'rgba(0,0,0,0.2)'
-          }}
-        >
-          <button
-            style={{
-              flex: 1,
-              padding: '0.75rem',
-              border: 'none',
-              background: activeTab === 'search' ? 'rgba(255,255,255,0.08)' : 'transparent',
-              color: activeTab === 'search' ? 'var(--primary)' : 'var(--text-muted)',
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              cursor: 'pointer',
-              borderBottom: activeTab === 'search' ? '2px solid var(--primary)' : '2px solid transparent',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px'
-            }}
-            onClick={() => setActiveTab('search')}
-          >
-            <Search size={16} /> Malayalam GIF Collection
-          </button>
-
-          <button
-            style={{
-              flex: 1,
-              padding: '0.75rem',
-              border: 'none',
-              background: activeTab === 'upload' ? 'rgba(255,255,255,0.08)' : 'transparent',
-              color: activeTab === 'upload' ? 'var(--primary)' : 'var(--text-muted)',
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              cursor: 'pointer',
-              borderBottom: activeTab === 'upload' ? '2px solid var(--primary)' : '2px solid transparent',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px'
-            }}
-            onClick={() => setActiveTab('upload')}
-          >
-            <Upload size={16} /> Upload / URL
-          </button>
-        </div>
-
-        {/* Content Body */}
         {activeTab === 'search' ? (
-          <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
-            {/* Search Bar */}
-            <div style={{ padding: '0.75rem 1rem 0.5rem 1rem' }}>
-              <div
-                style={{
-                  position: 'relative',
-                  display: 'flex',
-                  alignItems: 'center',
-                  background: 'rgba(255,255,255,0.06)',
-                  borderRadius: '12px',
-                  border: '1px solid var(--panel-border)'
-                }}
-              >
-                <Search size={18} style={{ position: 'absolute', left: '12px', color: 'var(--text-muted)' }} />
-                <input
-                  type="text"
-                  placeholder="Search (e.g. Mohanlal, Mammootty, Salim Kumar, Premam)..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 0.75rem 0.65rem 2.5rem',
-                    background: 'transparent',
-                    border: 'none',
-                    color: 'var(--text-main)',
-                    fontSize: '0.9rem',
-                    outline: 'none'
-                  }}
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: '0 10px' }}
-                  >
-                    <X size={16} />
-                  </button>
-                )}
-              </div>
+          <>
+            <div className="gif-field">
+              <Search size={19} />
+              <input aria-label="Search GIFs" placeholder="Search actors, movies or reactions"
+                value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
+              {searchQuery && <button aria-label="Clear search" onClick={() => setSearchQuery('')}><X size={18} /></button>}
             </div>
-
-            {/* Category Pills */}
-            <div
-              style={{
-                display: 'flex',
-                gap: '8px',
-                padding: '0 1rem 0.75rem 1rem',
-                overflowX: 'auto',
-                scrollbarWidth: 'none'
-              }}
-            >
-              {CATEGORIES.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => handleCategoryClick(cat.id)}
-                  style={{
-                    whiteSpace: 'nowrap',
-                    padding: '0.35rem 0.85rem',
-                    borderRadius: '20px',
-                    fontSize: '0.8rem',
-                    fontWeight: selectedCategory === cat.id && !searchQuery ? 700 : 500,
-                    background: selectedCategory === cat.id && !searchQuery ? 'var(--primary)' : 'rgba(255,255,255,0.08)',
-                    color: selectedCategory === cat.id && !searchQuery ? '#000' : 'var(--text-main)',
-                    border: 'none',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s ease'
-                  }}
-                >
-                  {cat.label}
+            <div className="gif-categories">
+              {CATEGORIES.map(cat => (
+                <button key={cat.id} aria-pressed={!query && selectedCategory === cat.id}
+                  onClick={event => {
+                    setSelectedCategory(cat.id);
+                    setSearchQuery('');
+                    event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                  }}>{cat.label}</button>
+              ))}
+            </div>
+            <div className="gif-grid" key={query || selectedCategory}>
+              {query && !matches.length && (
+                <p role="status">No matches. Showing {CATEGORIES.find(cat => cat.id === selectedCategory)?.label} instead.</p>
+              )}
+              {gifs.map(gif => (
+                <button className="gif-tile" key={gif.id} aria-label={`Send ${gif.title}`}
+                  onClick={() => { onSelectGif(gif.url, gif.title); onClose(); }}>
+                  <img src={gif.url} alt="" loading="lazy"
+                    onError={event => { event.currentTarget.hidden = true; }} />
+                  <span className={gif.id.startsWith('ml-') ? 'reaction-title' : undefined}>{gif.title}</span>
                 </button>
               ))}
             </div>
-
-            {/* GIF Grid Area */}
-            <div
-              style={{
-                flex: 1,
-                overflowY: 'auto',
-                padding: '0.5rem 1rem 1rem 1rem',
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(135px, 1fr))',
-                gap: '10px'
-              }}
-            >
-              {loading ? (
-                <div style={{ gridColumn: '1 / -1', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3rem 0', color: 'var(--text-muted)' }}>
-                  <Loader2 size={32} className="spin" style={{ marginBottom: '10px', color: 'var(--primary)' }} />
-                  <span>Loading GIFs...</span>
-                </div>
-              ) : (
-                gifs.map((gif) => (
-                  <div
-                    key={gif.id}
-                    onClick={() => {
-                      onSelectGif(gif.url, gif.title);
-                      onClose();
-                    }}
-                    style={{
-                      position: 'relative',
-                      aspectRatio: '4 / 3',
-                      borderRadius: '12px',
-                      overflow: 'hidden',
-                      cursor: 'pointer',
-                      background: 'rgba(255,255,255,0.05)',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      transition: 'transform 0.2s ease, box-shadow 0.2s ease'
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'scale(1.04)';
-                      e.currentTarget.style.boxShadow = '0 6px 16px rgba(0,0,0,0.4)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.transform = 'scale(1)';
-                      e.currentTarget.style.boxShadow = 'none';
-                    }}
-                  >
-                    <img
-                      src={gif.url}
-                      alt={gif.title}
-                      loading="lazy"
-                      style={{
-                        width: '100%',
-                        height: '100%',
-                        objectFit: 'cover',
-                        display: 'block'
-                      }}
-                    />
-                    <div
-                      style={{
-                        position: 'absolute',
-                        bottom: 0,
-                        zIndex: 1,
-                        width: '100%',
-                        background: 'linear-gradient(to top, rgba(0,0,0,0.85), transparent)',
-                        padding: '6px 6px 4px 6px',
-                        fontSize: '0.7rem',
-                        fontWeight: 600,
-                        color: '#fff',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis'
-                      }}
-                    >
-                      {gif.title}
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
+          </>
         ) : (
-          /* Upload / Custom URL Tab */
-          <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem', overflowY: 'auto' }}>
-            {/* File Upload Option */}
-            <div
-              style={{
-                border: '2px dashed var(--panel-border)',
-                borderRadius: '16px',
-                padding: '1.5rem',
-                textAlign: 'center',
-                background: 'rgba(255,255,255,0.02)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: '12px'
-              }}
-            >
-              <div style={{ padding: '12px', borderRadius: '50%', background: 'rgba(255,255,255,0.08)' }}>
-                <ImageIcon size={32} style={{ color: 'var(--primary)' }} />
-              </div>
-              <div>
-                <h4 style={{ margin: '0 0 4px 0', color: 'var(--text-main)' }}>Upload Custom GIF</h4>
-                <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                  Upload any Malayalam or animated GIF file from your device
-                </p>
-              </div>
-
-              <label
-                className="btn btn-primary"
-                style={{
-                  cursor: isUploading ? 'not-allowed' : 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  padding: '0.6rem 1.2rem',
-                  fontSize: '0.9rem'
-                }}
-              >
+          <div className="gif-upload">
+            <section>
+              <ImageIcon size={32} />
+              <h4>Send from your device</h4>
+              <p>Choose a GIF or image to send to this chat.</p>
+              <label className="gif-action">
                 {isUploading ? <Loader2 size={18} className="spin" /> : <Upload size={18} />}
-                {isUploading ? 'Uploading...' : 'Choose GIF File'}
-                <input
-                  type="file"
-                  accept="image/gif,image/*"
-                  onChange={handleFileUpload}
-                  disabled={isUploading}
-                  style={{ display: 'none' }}
-                />
+                {isUploading ? 'Uploading…' : 'Choose file'}
+                <input type="file" accept="image/gif,image/*" onChange={handleFileUpload} disabled={isUploading} />
               </label>
-            </div>
-
-            {/* Direct GIF Link Option */}
-            <form onSubmit={handleCustomUrlSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <label style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                Or Paste Direct GIF Image URL
-              </label>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <div
-                  style={{
-                    flex: 1,
-                    position: 'relative',
-                    display: 'flex',
-                    alignItems: 'center',
-                    background: 'rgba(255,255,255,0.06)',
-                    borderRadius: '12px',
-                    border: '1px solid var(--panel-border)'
-                  }}
-                >
-                  <LinkIcon size={16} style={{ position: 'absolute', left: '12px', color: 'var(--text-muted)' }} />
-                  <input
-                    type="url"
-                    placeholder="https://media.giphy.com/.../giphy.gif"
-                    value={customUrl}
-                    onChange={(e) => setCustomUrl(e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.6rem 0.75rem 0.6rem 2.4rem',
-                      background: 'transparent',
-                      border: 'none',
-                      color: 'var(--text-main)',
-                      fontSize: '0.88rem',
-                      outline: 'none'
-                    }}
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={!customUrl.trim()}
-                  className="btn btn-primary"
-                  style={{ padding: '0.6rem 1rem', width: 'auto', whiteSpace: 'nowrap', opacity: customUrl.trim() ? 1 : 0.5 }}
-                >
-                  Send GIF
-                </button>
+            </section>
+            <form onSubmit={handleCustomUrlSubmit}>
+              <label htmlFor="gif-url">Or paste a direct GIF link</label>
+              <div className="gif-field">
+                <LinkIcon size={18} />
+                <input id="gif-url" type="url" placeholder="https://example.com/image.gif"
+                  value={customUrl} onChange={event => setCustomUrl(event.target.value)} />
               </div>
+              <button className="gif-action" disabled={!customUrl.trim()}>Send GIF</button>
             </form>
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   );
 };
