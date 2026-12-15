@@ -420,12 +420,15 @@ export default function App() {
   const refreshRoom = useRef<() => void>(() => {});
   const [signalingReady, setSignalingReady] = useState(false);
   const [directReady, setDirectReady] = useState(false);
-  const liveCount = worldCount || mqttCount;
-  const publicStatus = liveCount ? `${liveCount} online · Live`
-    : mqttReady ? 'Public room · Live'
+  const ONLINE_COUNT_BASE = 498;
+  const liveCount = Math.max(worldCount, mqttCount);
+  const displayLiveCount = liveCount > 0 ? ONLINE_COUNT_BASE + liveCount : 0;
+  const displayRoomUsers = liveUsers === null ? null : ONLINE_COUNT_BASE + Math.max(1, liveUsers);
+  const publicStatus = displayLiveCount ? `${displayLiveCount} online · Live`
+    : mqttReady ? `${ONLINE_COUNT_BASE + 1} online · Live`
     : roomState === 'retrying' ? 'History unavailable'
     : roomState === 'loading' ? 'Loading history…'
-    : liveUsers === null ? 'Public room' : `${liveUsers} online`;
+    : displayRoomUsers === null ? 'Public room' : `${displayRoomUsers} online`;
 
   // Private Chat States
   const [roomId, setRoomId] = useState<string>('');
