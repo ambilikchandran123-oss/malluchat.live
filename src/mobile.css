@@ -146,6 +146,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
 }
 .private-invite {
   align-self: flex-start;
+  max-width: 100%;
   text-align: left;
   background: transparent;
   border: none;
@@ -155,7 +156,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   color: var(--text-muted);
   overflow-wrap: anywhere;
 }
-.sender-name { font-size: 0.8rem; font-weight: 700; color: var(--username-color); }
+.sender-name { font-size: 0.9375rem; font-weight: 700; color: var(--username-color); }
 .msg-received[data-tone="1"] { --username-color: #ff9ccc; }
 .msg-received[data-tone="2"] { --username-color: #a3baff; }
 .chat-input-area { padding: 5px 6px 7px; background: transparent; border: none; }
@@ -358,7 +359,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   .match-card { border-radius: 12px; padding-inline: 8px; gap: 8px; }
   .match-card .match-call-btn { width: 42px; height: 42px; }
   .match-avatar-container { width: 42px; }
-  .match-name { font-size: 15px; }
+  .match-name { font-size: 16px; }
   .match-name-row { margin-bottom: 1px; }
   .match-location span:first-child { -webkit-line-clamp: 1; }
 }
@@ -609,7 +610,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   .match-filters-bar { padding-block: 6px; }
   .match-card { border-radius: 10px; }
   .match-avatar-container { width: 38px; }
-  .match-name { font-size: 14px; }
+  .match-name { font-size: 15px; }
   .match-location { font-size: 11px; }
 }
 

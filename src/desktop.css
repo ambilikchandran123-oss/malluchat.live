@@ -105,6 +105,7 @@
     padding: 17px 21px;
   }
   .sidebar-footer > div { min-width: 0; }
+  .sidebar-footer strong { font-size: 1rem; }
   .sidebar-footer strong, .chat-header-title, .chat-header .header-status {
     display: block;
     white-space: nowrap;
@@ -240,7 +241,6 @@
   .room-lobby .copy-btn { padding: 9px 16px; border-radius: 18px; }
   .room-lobby .input-field { min-width: 0; text-align: center; }
   .input-field { background: var(--inset-bg); border-color: var(--field-border); }
-  .saved-chats button > span { overflow-wrap: anywhere; }
   .join-overlay, .paywall-overlay, .chat-requests-overlay {
     position: fixed;
     padding: 20px;

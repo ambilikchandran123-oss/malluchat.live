@@ -1612,7 +1612,7 @@ body {
 
 .match-name {
   font-weight: 600;
-  font-size: 1.05rem;
+  font-size: 1.125rem;
   color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
@@ -2898,7 +2898,7 @@ body {
 
 .chat-request-name {
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 1.0625rem;
   color: var(--text-main);
   white-space: nowrap;
   overflow: hidden;
@@ -2912,6 +2912,11 @@ body {
   align-items: center;
   gap: 4px;
   margin-top: 2px;
+}
+
+.floating-requests-banner p strong {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
 }
 
 .chat-request-actions {
@@ -3467,6 +3472,7 @@ body {
   text-align: left;
   font-size: 15px;
 }
+.saved-chats button > span { font-size: 1rem; overflow-wrap: anywhere; }
 .saved-chats button:hover, .room-notice button:hover { background: var(--panel-border); }
 .saved-chats small { color: var(--text-muted); font-weight: normal; white-space: nowrap; }
 .retry-public {
