@@ -1,31 +1,5 @@
-import React, { useEffect } from 'react';
+import type React from 'react';
 import { MalluLogo } from './MalluLogo';
-
-const useMeta = (title: string, description: string, canonicalPath: string) => {
-    useEffect(() => {
-        document.title = title;
-
-        const updateMeta = (selector: string, content: string) => {
-            const tag = document.querySelector(selector);
-            if (tag) {
-                tag.setAttribute('content', content);
-            }
-        };
-
-        updateMeta('meta[name="description"]', description);
-        updateMeta('meta[property="og:title"]', title);
-        updateMeta('meta[property="og:description"]', description);
-        updateMeta('meta[name="twitter:title"]', title);
-        updateMeta('meta[name="twitter:description"]', description);
-
-        const canonical = document.querySelector('link[rel="canonical"]');
-        if (canonical) {
-            canonical.setAttribute('href', `https://malluchat.live${canonicalPath}`);
-        }
-        updateMeta('meta[property="og:url"]', `https://malluchat.live${canonicalPath}`);
-        updateMeta('meta[name="twitter:url"]', `https://malluchat.live${canonicalPath}`);
-    }, [title, description, canonicalPath]);
-};
 
 const containerStyle: React.CSSProperties = {
     maxWidth: '800px',
@@ -70,12 +44,6 @@ const Section = ({ title, children }: { title: string, children: React.ReactNode
 );
 
 export const PrivacyPage = () => {
-    useMeta(
-        'Privacy Policy | MalluChat',
-        'Learn about MalluChat privacy policy, peer-to-peer WebRTC architecture, and 24-hour local browser storage limits.',
-        '/privacy/'
-    );
-
     return (
         <div style={containerStyle} className="glass">
             <Header title="Privacy Policy — MalluChat" />
@@ -91,7 +59,7 @@ export const PrivacyPage = () => {
             }}>
                 <div style={{ marginBottom: '1rem' }}><MalluLogo size={60} /></div>
                 <h2 style={{ color: 'var(--primary)', marginBottom: '0.5rem' }}>Experience MalluChat Online</h2>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Join the fastest growing anonymous chat platform. No registration, no logs, just pure communication.</p>
+                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>Choose a display name to join World Chat. Messages in the public room are visible to other visitors.</p>
                 <a href="/" className="page-cta" style={{
                     background: 'var(--primary)',
                     color: 'var(--on-primary, #000)',
@@ -140,12 +108,6 @@ export const PrivacyPage = () => {
 };
 
 export const TermsPage = () => {
-    useMeta(
-        'Terms of Service | MalluChat',
-        'Read MalluChat terms of service, intermediary classification, user responsibilities, and community conduct guidelines.',
-        '/terms/'
-    );
-
     return (
         <div style={containerStyle} className="glass">
             <Header title="Terms of Service — MalluChat" />
@@ -162,7 +124,7 @@ export const TermsPage = () => {
             }}>
                 <div style={{ marginBottom: '1.5rem' }}><MalluLogo size={80} /></div>
                 <h2 style={{ color: 'var(--primary)', marginBottom: '0.8rem', fontSize: '2.2rem', fontWeight: '800' }}>Welcome to MalluChat</h2>
-                <p style={{ color: 'var(--text-main)', fontSize: '1.1rem', marginBottom: '2rem', maxWidth: '500px', margin: '0 auto 2rem' }}>The safest place for private Malayalee conversations. Click below to enter the platform directly.</p>
+                <p style={{ color: 'var(--text-main)', fontSize: '1.1rem', marginBottom: '2rem', maxWidth: '500px', margin: '0 auto 2rem' }}>MalluChat is for adults aged 18 and over. Read the terms below before joining a conversation.</p>
                 <a href="/" className="page-cta" style={{
                     background: 'var(--primary)',
                     color: 'var(--on-primary, #000)',
@@ -220,12 +182,6 @@ export const TermsPage = () => {
 };
 
 export const AUPPage = () => {
-    useMeta(
-        'Acceptable Use Policy | MalluChat',
-        'Review acceptable use policies and community safety rules for MalluChat online chat and WebRTC calling.',
-        '/aup/'
-    );
-
     return (
         <div style={containerStyle} className="glass">
             <Header title="Acceptable Use Policy — MalluChat" />
@@ -254,12 +210,6 @@ export const AUPPage = () => {
 };
 
 export const DisclaimerPage = () => {
-    useMeta(
-        'Disclaimer & Grievance Officer | MalluChat',
-        'Legal disclaimer, intermediary status, and Grievance Officer contact details for MalluChat under IT Act 2000.',
-        '/disclaimer/'
-    );
-
     return (
         <div style={containerStyle} className="glass">
             <Header title="Disclaimer & Grievance Officer — MalluChat" />

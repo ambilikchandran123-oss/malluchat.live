@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { MalluLogo } from './MalluLogo';
 import { Headphones, Mail, Copy, KeyRound, ShieldAlert, ArrowLeft, Send, CheckCircle2, ExternalLink, Sparkles, Upload } from 'lucide-react';
 
@@ -10,31 +10,6 @@ export const PaymentHelpPage = () => {
   const [redeemTokenInput, setRedeemTokenInput] = useState<string>('');
   const [tokenSubmittedMsg, setTokenSubmittedMsg] = useState<string>('');
   const [redeemError, setRedeemError] = useState<string>('');
-
-  useEffect(() => {
-    const title = 'Payment Help & Customer Support | MalluChat';
-    const description =
-      'MalluChat Payment Help & Customer Support. Claim your payment by uploading your payment screenshot on twingle.online (recommended), get manual verification via teamtwingle@gmail.com, or redeem calling tokens.';
-    const fullUrl = 'https://malluchat.live/payment-help/';
-
-    document.title = title;
-    const setMeta = (selector: string, value: string) => {
-      const tag = document.querySelector(selector);
-      if (tag) tag.setAttribute('content', value);
-    };
-    setMeta('meta[name="description"]', description);
-    setMeta('meta[property="og:title"]', title);
-    setMeta('meta[property="og:description"]', description);
-    setMeta('meta[property="og:url"]', fullUrl);
-    setMeta('meta[name="twitter:title"]', title);
-    setMeta('meta[name="twitter:description"]', description);
-    setMeta('meta[name="twitter:url"]', fullUrl);
-
-    const canonical = document.querySelector('link[rel="canonical"]');
-    if (canonical) {
-      canonical.setAttribute('href', fullUrl);
-    }
-  }, []);
 
   const handleCopySupportEmail = () => {
     navigator.clipboard.writeText('teamtwingle@gmail.com');

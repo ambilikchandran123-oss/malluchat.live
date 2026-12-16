@@ -1,7 +1,7 @@
 {
     "name": "MalluChat — Mallu Chat Online",
     "short_name": "MalluChat",
-    "description": "Free anonymous Malayalam chat rooms, 1-on-1 private chat, voice messages, and WebRTC video calling.",
+    "description": "Join World Chat in Malayalam or Manglish with a nickname. Use Private Space for one-to-one messages and calls. For adults 18 and over.",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#0f1115",

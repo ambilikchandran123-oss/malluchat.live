@@ -22,125 +22,11 @@
   <meta name="theme-color" content="#0f1115" />
   <link rel="manifest" href="/manifest.json" />
 
-  <!-- Primary Meta Tags -->
-  <title>Mallu Chat — Free Malayalam Chat Rooms Online | MalluChat</title>
-  <link rel="canonical" href="https://malluchat.live/" />
-  <meta name="description"
-    content="Join Mallu Chat free online with zero signup. Chat with Malayalam speakers across Kerala and worldwide in public rooms, private 1-on-1 chat &amp; video calls." />
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-  <meta name="author" content="MalluChat" />
-
-  <!-- Open Graph / Facebook -->
-  <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://malluchat.live/" />
-  <meta property="og:site_name" content="MalluChat" />
-  <meta property="og:title" content="Mallu Chat — Free Malayalam Chat Rooms Online | MalluChat" />
-  <meta property="og:description"
-    content="Join Mallu Chat free online with zero signup. Chat with Malayalam speakers across Kerala and worldwide in public rooms, private 1-on-1 chat &amp; video calls." />
-  <meta property="og:image" content="https://malluchat.live/icon.png" />
-  <meta property="og:image:width" content="1024" />
-  <meta property="og:image:height" content="1024" />
-  <meta property="og:image:alt" content="MalluChat — Free Malayalam Chat Rooms Online" />
-  <meta property="og:locale" content="en_IN" />
-  <meta property="og:locale:alternate" content="ml_IN" />
-
-  <!-- Twitter -->
-  <meta name="twitter:card" content="summary" />
-  <meta name="twitter:url" content="https://malluchat.live/" />
-  <meta name="twitter:title" content="Mallu Chat — Free Malayalam Chat Rooms Online | MalluChat" />
-  <meta name="twitter:description"
-    content="Join Mallu Chat free online with zero signup. Chat with Malayalam speakers across Kerala and worldwide in public rooms, private 1-on-1 chat &amp; video calls." />
-  <meta name="twitter:image" content="https://malluchat.live/icon.png" />
-  <meta name="twitter:image:alt" content="MalluChat — Free Malayalam Chat Rooms Online" />
-
-  <!-- Structured Data (JSON-LD) -->
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Organization",
-        "@id": "https://malluchat.live/#organization",
-        "name": "MalluChat",
-        "alternateName": "Mallu Chat",
-        "url": "https://malluchat.live/",
-        "logo": {
-          "@type": "ImageObject",
-          "url": "https://malluchat.live/icon.png",
-          "width": 1024,
-          "height": 1024
-        },
-        "contactPoint": {
-          "@type": "ContactPoint",
-          "contactType": "customer support",
-          "email": "teamtwingle@gmail.com",
-          "url": "https://malluchat.live/payment-help/"
-        }
-      },
-      {
-        "@type": "WebSite",
-        "@id": "https://malluchat.live/#website",
-        "url": "https://malluchat.live/",
-        "name": "MalluChat",
-        "alternateName": "Mallu Chat",
-        "description": "Free online Malayalam chat rooms, private peer-to-peer messaging, and WebRTC video calls.",
-        "publisher": {
-          "@id": "https://malluchat.live/#organization"
-        },
-        "inLanguage": ["en", "ml"]
-      },
-      {
-        "@type": "WebPage",
-        "@id": "https://malluchat.live/#webpage",
-        "url": "https://malluchat.live/",
-        "name": "Mallu Chat — Free Malayalam Chat Rooms Online | MalluChat",
-        "description": "Join Mallu Chat free online with zero signup. Chat with Malayalam speakers across Kerala and worldwide in public rooms, private 1-on-1 chat & video calls.",
-        "isPartOf": {
-          "@id": "https://malluchat.live/#website"
-        },
-        "about": {
-          "@id": "https://malluchat.live/#webapp"
-        },
-        "primaryImageOfPage": {
-          "@type": "ImageObject",
-          "url": "https://malluchat.live/icon.png"
-        },
-        "inLanguage": ["en", "ml"]
-      },
-      {
-        "@type": "WebApplication",
-        "@id": "https://malluchat.live/#webapp",
-        "name": "MalluChat — Mallu Chat Online",
-        "alternateName": ["Mallu Chat", "MalluChat Live", "Malayalam Chat Room"],
-        "url": "https://malluchat.live/",
-        "applicationCategory": "SocialNetworkingApplication",
-        "operatingSystem": "Web, Android, iOS",
-        "browserRequirements": "Requires JavaScript. Works on modern Chrome, Safari, Firefox, and Edge browsers.",
-        "isAccessibleForFree": true,
-        "inLanguage": ["en", "ml"],
-        "publisher": {
-          "@id": "https://malluchat.live/#organization"
-        },
-        "softwareHelp": {
-          "@type": "CreativeWork",
-          "url": "https://malluchat.live/mallu-chat-online/"
-        },
-        "description": "Web-based Malayalam chat room and peer-to-peer WebRTC communication app enabling anonymous public discussions, 1-on-1 encrypted private chat, voice notes, photo sharing, and video calling without phone number registration.",
-        "featureList": [
-          "Anonymous public Malayalam chat rooms without account signup",
-          "Private 1-on-1 peer-to-peer WebRTC messaging via room code or invite",
-          "Browser-recorded voice messages, photos, and GIF sharing",
-          "Peer-to-peer WebRTC voice and video calls"
-        ],
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "INR"
-        }
-      }
-    ]
-  }
-  </script>
+  <!-- PAGE_HEAD -->
+  <link rel="stylesheet" href="/src/index.css" />
+  <link rel="stylesheet" href="/src/mobile.css" />
+  <link rel="stylesheet" href="/src/desktop.css" />
+  <link rel="stylesheet" href="/src/guides.css" />
 
   <!-- Deferred Third-Party Analytics & Ads -->
   <script type="text/javascript">
@@ -167,79 +53,9 @@
     });
   </script>
 
-  <style>
-    body {
-      background-color: #0f1115;
-      color: #ebf0f5;
-      margin: 0;
-      padding: 0;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    }
-    .ssr-shell {
-      max-width: 820px;
-      margin: 0 auto;
-      padding: 1.5rem 1.25rem;
-      line-height: 1.6;
-      color: #9ca3af;
-    }
-    .ssr-shell h1 {
-      color: #4ade80;
-      font-size: 1.5rem;
-      margin: 0 0 0.75rem;
-    }
-    .ssr-shell h2 {
-      color: #ebf0f5;
-      font-size: 1.15rem;
-      margin: 1.5rem 0 0.5rem;
-    }
-    .ssr-shell a {
-      color: #4ade80;
-      text-decoration: none;
-    }
-    .ssr-shell a:hover {
-      text-decoration: underline;
-    }
-    .ssr-nav {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      list-style: none;
-      padding: 0;
-      margin: 1rem 0 0;
-      font-size: 0.9rem;
-    }
-  </style>
 </head>
-
 <body>
-  <div id="root">
-    <main class="ssr-shell">
-      <header>
-        <h1>Public Chat</h1>
-        <p>
-          Welcome to <strong>MalluChat</strong> — a free anonymous <strong>Mallu Chat</strong> platform for Malayalam and Manglish speakers across Kerala and worldwide. Join public chat rooms, connect 1-on-1 in encrypted private chat, share voice notes and photos, or start WebRTC video calls without registration.
-        </p>
-      </header>
-      <footer>
-        <nav aria-label="MalluChat Guides and Policies">
-          <ul class="ssr-nav">
-            <li><a href="/mallu-chat-online/">Mallu Chat Guide</a></li>
-            <li><a href="/mallu-chat-rooms/">Chat Rooms</a></li>
-            <li><a href="/kerala-chat/">Kerala Chat</a></li>
-            <li><a href="/mallu-stranger-chat/">Stranger Chat</a></li>
-            <li><a href="/mallu-video-call/">Video Calling</a></li>
-            <li><a href="/privacy/">Privacy Policy</a></li>
-            <li><a href="/terms/">Terms</a></li>
-            <li><a href="/aup/">Community Rules</a></li>
-            <li><a href="/disclaimer/">Disclaimer</a></li>
-            <li><a href="/payment-help/">Payment Help</a></li>
-          </ul>
-        </nav>
-      </footer>
-    </main>
-  </div>
-
+  <div id="root"></div>
   <script type="module" src="/src/main.tsx"></script>
 </body>
-
 </html>

@@ -15,7 +15,7 @@ import { HISTORY_WINDOW, PUBLIC_KEY, hasMessageFields, isPublicChatMessage, merg
 import { POST_URL, subscribePublicRoom, USE_WORLD_PEERS, type RoomState } from './utils/public-room';
 import { createWorldChannel } from './utils/world-peers';
 import { createMqttRelay } from './utils/mqtt-relay';
-import './index.css';
+import { home, labels, pageLanguage } from './site';
 
 // Mock UI sounds
 const sentSound = new Audio('/sent.mp3');
@@ -324,7 +324,7 @@ export const formatRequestTime = (timestamp: number) => {
 function SponsoredText({ text }: { text: string }) {
   // Preserve links from the ad composer without injecting HTML from the feed.
   const link = /^<a href="(https?:\/\/[^"\s]+)"[^>]*>([\s\S]*)<\/a>$/i.exec(text);
-  return link ? <a href={link[1]} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>{link[2]}</a> : text;
+  return link ? <a href={link[1]} target="_blank" rel="noopener noreferrer sponsored nofollow" style={{ color: 'var(--primary)', textDecoration: 'underline' }}>{link[2]}</a> : text;
 }
 
 function SavedChats({ onOpen }: { onOpen: (id: string, name: string) => void }) {
@@ -335,7 +335,7 @@ function SavedChats({ onOpen }: { onOpen: (id: string, name: string) => void }) 
   }, []);
   if (!chats.length) return null;
   return (
-    <section className="saved-chats">
+    <section className="saved-chats" data-nosnippet="">
       <h4>Recent chats on this device</h4>
       {chats.map(chat => (
         <button key={chat.peerId} onClick={() => onOpen(chat.peerId, chat.name)}>
@@ -4285,12 +4285,12 @@ Thank you!`
                   </h1>
                 ) : (
                   <h1 className="chat-header-title" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-                    {viewMode === 'public' ? 'Public Chat' : (
+                    {viewMode === 'public' ? home.heading : (
                       <>Nearby Users <span className="nearby-demo-label">Demo</span></>
                     )}
                   </h1>
                 )}
-                <div className="header-status" data-unavailable={historyUnavailable}>
+                <div className="header-status" data-nosnippet="" data-unavailable={historyUnavailable}>
                   <span className="status-dot"></span>
                   {viewMode === 'public'
                     ? publicStatus
@@ -4331,16 +4331,9 @@ Thank you!`
                 aria-hidden={!showMobileInfo}
                 style={showMobileInfo ? undefined : { display: 'none' }}
               >
-                <a href="/mallu-chat-online/">Mallu Chat Guide</a>
-                <a href="/mallu-chat-rooms/">Kerala Chat Rooms</a>
-                <a href="/kerala-chat/">Kerala Chat Community</a>
-                <a href="/mallu-stranger-chat/">Stranger Chat</a>
-                <a href="/mallu-video-call/">WebRTC Video Call</a>
-                <a href="/privacy/">Privacy Policy</a>
-                <a href="/terms/">Terms of Service</a>
-                <a href="/aup/">Acceptable Use</a>
-                <a href="/disclaimer/">Disclaimer</a>
-                <a href="/payment-help/">Payment Help</a>
+                {Object.entries(labels).map(([slug, label]) => (
+                  <a key={slug} lang={pageLanguage(slug)} href={`/${slug}/`}>{label}</a>
+                ))}
               </nav>
               {viewMode === 'private' && status === 'connected' && (directReady || (mqttReady && signalingReady)) && (
                 <>
@@ -4554,15 +4547,22 @@ Thank you!`
           {/* Chat Messages */}
           {(viewMode === 'public' || (viewMode === 'private' && ['connected', 'history'].includes(status))) && (
             <div ref={chatContainerRef} className="chat-messages" onScroll={handleChatScroll} style={{ paddingBottom: '10px' }}>
-              {viewMode === 'public' && !publicMessages.some(isPublicChatMessage) && (
+              {viewMode === 'public' && (!username || !publicMessages.some(isPublicChatMessage)) && (
                 <div className="chat-welcome">
                   <div className="room-icon"><Users size={36} /></div>
-                  <h2>MalluChat</h2>
-                  <p>Anyone can see messages in this public chat.</p>
+                  <h2>{home.subheading}</h2>
+                  {!username && <p>{home.intro}</p>}
+                  <p>{home.notice}</p>
                   {!username && (
-                    <button className="btn btn-primary" onClick={() => setShowLoginModal(true)}>
-                      Join chat
-                    </button>
+                    <>
+                      <button className="btn btn-primary" onClick={() => setShowLoginModal(true)}>
+                        Join chat
+                      </button>
+                      <div className="welcome-guides">
+                        <a href="/mallu-chat-online/">How to join</a>
+                        <a href="/ml/mallu-chat-online/" lang="ml">മലയാളം</a>
+                      </div>
+                    </>
                   )}
                 </div>
               )}
@@ -4575,7 +4575,7 @@ Thank you!`
               {(viewMode === 'private' ? messages : publicMessages).map((msg, idx) => {
                 if (viewMode === 'public' && !isPublicChatMessage(msg)) return null;
                 if (msg.type === 'system') {
-                  return <div key={idx} className="system-message">{msg.text}</div>;
+                  return <div key={idx} data-nosnippet="" className="system-message">{msg.text}</div>;
                 }
 
                 const isMine = msg.senderId === myId;
@@ -4583,6 +4583,7 @@ Thank you!`
                 return (
                   <motion.div
                     key={msg.id}
+                    data-nosnippet=""
                     id={`msg-${msg.id}`}
                     data-tone={typeof msg.senderName === 'string' ? msg.senderName.charCodeAt(0) % 3 : 0}
                     className={`message-wrapper ${isMine ? 'msg-sent' : 'msg-received'} ${isTwingleAd ? 'twingle-ad-wrapper' : ''}`}

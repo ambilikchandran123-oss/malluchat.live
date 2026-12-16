@@ -61,7 +61,7 @@ export const TwingleChatAdCard: React.FC = () => {
         <a
           href={TWINGLE_URL}
           target="_blank"
-          rel="noopener noreferrer"
+          rel="noopener noreferrer sponsored nofollow"
           className="twingle-chat-cta"
         >
           <span>Open twingle.online</span>

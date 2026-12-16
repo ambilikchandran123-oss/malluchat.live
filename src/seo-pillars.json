@@ -1,240 +1,404 @@
 {
   "mallu-chat-online": {
-    "path": "/mallu-chat-online/",
-    "title": "Mallu Chat Online — Free Malayalam Chatting Site | MalluChat",
-    "description": "Join Mallu Chat online free with no registration. Chat in Malayalam or Manglish with Kerala & NRI users via public rooms, 1-on-1 private chat, and video calls.",
-    "h1": "Mallu Chat Online — Free Malayalam Chatting Website",
-    "ctaTitle": "Start Anonymous Malayalam Chat",
-    "ctaDesc": "Choose any display nickname in your browser to join public chat or start direct 1-on-1 peer-to-peer private messaging.",
-    "ctaButton": "Open Live Mallu Chat →",
+    "title": "Mallu Chatting Website Without Registration | MalluChat",
+    "description": "Join MalluChat in a phone or desktop browser with a nickname. Learn how to send your first Malayalam message and choose between World Chat and Private Space.",
+    "h1": "How to join Mallu Chat without registration",
+    "intro": "MalluChat is a free Malayalam chatting website for adults aged 18 and over. You can read the public room before choosing a display name. You don’t need to download an app, enter a phone number or create an account.",
     "sections": [
       {
-        "title": "What Makes MalluChat Fast & Accessible",
-        "paragraphs": [
-          "MalluChat is a lightweight browser-first Mallu chat platform built for Malayalam speakers across Kerala (Kochi, Thiruvananthapuram, Kozhikode, Thrissur, Malappuram, Kannur) and worldwide Malayali NRI communities in the GCC, Europe, and North America.",
-          "Unlike legacy forums that require lengthy signups, phone OTPs, or heavy downloads, MalluChat opens straight into live conversations on Android, iOS, and desktop browsers."
-        ],
-        "bullets": [
-          "No Registration Friction: Enter public chat with any temporary display name—no phone number, email address, or password needed.",
-          "Malayalam & Manglish Friendly: Type naturally using Malayalam Unicode keyboards or phonetic Manglish script.",
-          "Rich Browser Messaging: Send text, browser-recorded voice notes, compressed photos, and animated GIFs without plugins.",
-          "Installable Web App (PWA): Add MalluChat to your mobile home screen from Chrome or Safari for app-like speed."
+        "title": "Send your first message",
+        "steps": [
+          "Open MalluChat and choose World Chat. On a phone, look for World at the bottom of the screen.",
+          "Tap Join chat or the message box. Enter a display name of 2 to 20 characters and select Start Chatting. Pick a nickname you’re comfortable showing in public.",
+          "Type a greeting such as “സുഖമാണോ?” or “Sukhamaano?” and tap the send arrow. Everyone in the room can read it."
         ]
       },
       {
-        "title": "Public Chat, Nearby Users & Private Space",
-        "paragraphs": [
-          "MalluChat keeps communication flexible with three modes inside one clean interface:"
-        ],
-        "bullets": [
-          "Public Chat (World Chat): A live community stream where Malayalis meet new friends and discuss cinema, campus life, travel, sports, and everyday topics.",
-          "Nearby Users: Discover active regional profiles and start direct one-on-one interactions.",
-          "Private Space: Direct peer-to-peer WebRTC sessions started via consent-based invite requests or 6-character room codes, including voice and video calls."
-        ]
+        "title": "Who do you want to talk to?",
+        "text": "Stay in World Chat to join a group conversation. For a one-to-one chat, choose Private Chat beside a message and wait for the other person to accept. If you already know each other, share a room code from Private Space through a channel you both trust."
+      },
+      {
+        "title": "What does Nearby Users show?",
+        "text": "Nearby Users is a demo with sample profiles and simulated calls. Some options there are paid. Use World Chat to meet other participants and Private Space to call someone you’ve connected with."
       }
     ],
     "faqs": [
       {
-        "q": "Can I use MalluChat in both Malayalam script and Manglish?",
-        "a": "Yes. You can type using standard Malayalam Unicode keyboards or Manglish (Malayalam phonetically written in English letters)."
+        "q": "Do I need a Malayalam keyboard?",
+        "a": "Only if you want to type Malayalam script directly. You can use your regular English keyboard for Manglish or paste Malayalam text into the message box."
       },
       {
-        "q": "Does MalluChat work on mobile without installing an app?",
-        "a": "Yes. Public chat, voice notes, photo sharing, private 1-on-1 messaging, and WebRTC calls run directly inside modern mobile browsers."
+        "q": "Will my name follow me to another phone?",
+        "a": "MalluChat remembers your display name in the current browser. A new device or a different browser may ask you to choose a name again. A nickname doesn’t verify who someone is."
       },
       {
-        "q": "Do I need an account or phone number to start Mallu chat online?",
-        "a": "No. Pick any nickname in the browser to join public rooms or share a private room code immediately without email or phone OTP registration."
+        "q": "Do I have to share my camera or microphone?",
+        "a": "No. You can send text without either permission. Voice notes use the microphone and video calls need both permissions."
       }
+    ],
+    "related": [
+      "manglish-chat",
+      "mallu-chat-rooms",
+      "mallu-stranger-chat",
+      "mallu-video-call"
     ]
   },
   "mallu-chat-rooms": {
-    "path": "/mallu-chat-rooms/",
-    "title": "Mallu Chat Rooms — Free Malayalam & Kerala Chat | MalluChat",
-    "description": "Enter live Mallu chat rooms free without signup. Meet Malayalam speakers from Kochi, Trivandrum, Kozhikode, Thrissur, and Gulf NRI communities in real time.",
-    "h1": "Malayalam Chat Rooms & Kerala Community Lobbies",
-    "ctaTitle": "Join Live Kerala & NRI Chat Rooms",
-    "ctaDesc": "Jump into real-time Malayalam group conversations right from your mobile or desktop browser with zero signup barriers.",
-    "ctaButton": "Enter Public Chat Room →",
+    "title": "Malayalam Chat Room Guide – Messages & Voice Notes | MalluChat",
+    "description": "Learn who can read World Chat, how to reply to a message, send a Malayalam voice note or GIF, and what to check if earlier messages are missing.",
+    "h1": "Using the Malayalam chat room",
+    "intro": "World Chat is one public conversation for everyone on MalluChat. If you’re 18 or older, you can join with a nickname and switch between Malayalam, Manglish and English in the same thread.",
     "sections": [
       {
-        "title": "Real-Time Group Conversations for Malayalis",
-        "paragraphs": [
-          "MalluChat public chat rooms bring together Malayalam speakers from all 14 Kerala districts—including Ernakulam (Kochi), Thiruvananthapuram, Kozhikode, Thrissur, Malappuram, Kannur, Palakkad, Kollam, and Kottayam—alongside Gulf NRI communities in Dubai, Abu Dhabi, Doha, Muscat, Riyadh, and Kuwait."
-        ],
-        "bullets": [
-          "Instant Room Entry: Choose an alias and join live group chat immediately with zero email approval delays.",
-          "Voice Notes & Media: Record crisp voice clips right in the browser, share compressed photos, and post animated GIFs.",
-          "Smooth Transition to 1-on-1 Chat: Tap any participant handle in Public Chat to send a consent-based Private Space request."
+        "title": "Follow a conversation in a busy room",
+        "text": "When several people are chatting at once, include a few words from the message you’re answering. For example, if someone asks for a film recommendation, start with “For the weekend movie question…” so people can follow along. A reply in World Chat is still public."
+      },
+      {
+        "title": "Send a voice note",
+        "steps": [
+          "Clear any unsent text so the microphone appears beside the message box.",
+          "Tap the microphone and allow access. Record a short message, then use the send arrow to post it to the room.",
+          "Tap play on the voice message to listen back. Check your media volume and Bluetooth headphones if the recording seems silent."
         ]
       },
       {
-        "title": "Community Moderation & Anti-Spam Protection",
-        "paragraphs": [
-          "Automated spam filtering blocks link flooding, phone-number spam, and rapid-fire message bursts so public Malayalam chat rooms stay welcoming and readable. All participants must be 18+ and follow the MalluChat Acceptable Use Policy."
-        ],
-        "bullets": [
-          "Automated rate limiting and spam detection keep group streams clean.",
-          "Transient public history keeps rooms lightweight and fast on mobile connections.",
-          "Consent-first invites ensure private 1-on-1 conversations only open when both users accept."
-        ]
+        "title": "Use photos and GIFs",
+        "text": "Choose GIF for an animated reaction or use the image control to share a photo. Check the background for addresses, tickets and other people before posting. Anyone who can see the room can save what you share."
+      },
+      {
+        "title": "If you see “Send unconfirmed”",
+        "text": "Check whether the message already appeared before tapping Retry. A delayed confirmation can arrive after your connection returns. If the room shows a history warning, use the Retry button on that warning to reload the conversation."
       }
     ],
     "faqs": [
       {
-        "q": "How are Malayalam chat rooms kept clean from spam?",
-        "a": "Automated spam filtering blocks link or phone-number flooding and rapid message bursts, backed by community safety rules."
+        "q": "Why can’t I see older messages?",
+        "a": "Room history depends on connectivity and the messages available to this browser. The app normally shows up to 24 hours of recent local messages. Changing devices or clearing site data can remove that copy."
       },
       {
-        "q": "Are MalluChat public chat rooms free to join?",
-        "a": "Yes. Public room messaging, voice notes, photo sharing, GIFs, and consent-based 1-on-1 private chat invites are completely free."
-      },
-      {
-        "q": "Can I switch from a public chat room to a private 1-on-1 chat?",
-        "a": "Yes. Tap any user handle in Public Chat to send a private request; the peer-to-peer private chat opens once they accept."
-      }
-    ]
-  },
-  "mallu-stranger-chat": {
-    "path": "/mallu-stranger-chat/",
-    "title": "Mallu Stranger Chat — Private 1-on-1 Random Chat | MalluChat",
-    "description": "Start anonymous Mallu stranger chat 1-on-1 over peer-to-peer WebRTC. Connect via Nearby Users, public invite requests, or private 6-character room codes.",
-    "h1": "Mallu Stranger Chat — Private 1-on-1 Random Chat",
-    "ctaTitle": "Connect 1-on-1 in Private Space",
-    "ctaDesc": "Talk anonymously with Malayalam speakers via peer-to-peer WebRTC DataChannels, invite requests, or private 6-character room codes.",
-    "ctaButton": "Start 1-on-1 Stranger Chat →",
-    "sections": [
-      {
-        "title": "How Private 1-on-1 Stranger Chat Works",
-        "paragraphs": [
-          "When you switch from Public Chat to Private Space on MalluChat, messages route directly between browsers over WebRTC DataChannels with automatic reconnect resilience, typing indicators, and delivery/read ticks."
-        ],
-        "bullets": [
-          "Public Chat Invite: Tap a user handle in Public Chat to send a private request; the session opens only when they accept.",
-          "6-Character Room Code: Share your temporary Private Space code with someone directly to connect straight away.",
-          "Nearby Users Discovery: Browse active regional profiles and switch into direct 1-on-1 conversations.",
-          "Instant Exit Controls: Leave any private room in one tap, immediately ending the peer-to-peer link."
-        ]
-      },
-      {
-        "title": "Privacy & Zero Central Message Database",
-        "paragraphs": [
-          "Private peer-to-peer chats travel directly between participant browsers rather than sitting in a permanent server database, and local browser history prunes automatically after 24 hours."
-        ],
-        "bullets": [
-          "No permanent server-side chat logs for private WebRTC sessions.",
-          "Automatic 24-hour expiration of locally cached messages in your browser.",
-          "Zero email, phone number, or social login required to stay anonymous."
-        ]
+        "q": "Can I send a voice note to just one person?",
+        "a": "Yes. Wait for a one-to-one connection in Private Space, check the person’s name at the top and record there."
       }
     ],
-    "faqs": [
-      {
-        "q": "Are 1-on-1 stranger chat messages stored on servers?",
-        "a": "Private peer-to-peer messages travel directly between browsers over WebRTC DataChannels and are kept only temporarily in local browser storage for 24 hours."
-      },
-      {
-        "q": "Can someone enter my Private Space without permission?",
-        "a": "No. Private sessions require either accepting an invite request or entering your specific 6-character room code."
-      },
-      {
-        "q": "What happens if my mobile network briefly drops during private chat?",
-        "a": "MalluChat automatically attempts WebRTC peer reconnection and keeps your session intact until you choose to leave."
-      }
-    ]
-  },
-  "mallu-video-call": {
-    "path": "/mallu-video-call/",
-    "title": "Mallu Video Call — Free Malayalam Voice & Video | MalluChat",
-    "description": "Make peer-to-peer Mallu video and voice calls directly in your browser. Enjoy private 1-on-1 WebRTC audio/video calling and voice notes with zero plugins.",
-    "h1": "Mallu Video Call — Free Malayalam Voice & Video Calling",
-    "ctaTitle": "Browser-Native Malayalam Voice & Video Calls",
-    "ctaDesc": "Place direct 1-on-1 WebRTC audio and video calls or send instant voice notes right inside Chrome, Safari, and Firefox.",
-    "ctaButton": "Open MalluChat Video & Voice →",
-    "sections": [
-      {
-        "title": "Browser-Native WebRTC Calls & Voice Notes",
-        "paragraphs": [
-          "MalluChat uses native WebRTC media streams with STUN/TURN relay fallback so 1-on-1 voice and video calls work smoothly across mobile and desktop browsers without installing external desktop plugins."
-        ],
-        "bullets": [
-          "Direct 1-on-1 Calling Inside Private Space: Tap the phone or video icon once connected to start a live call with mute, camera flip, and video toggle controls.",
-          "Browser Voice Messages: Record clear audio notes from the microphone button with scrubbing progress bars and cross-browser playback.",
-          "Adaptive Mobile Controls: Responsive call dock controls work cleanly on Android, iPhone Safari, and desktop browsers."
-        ]
-      },
-      {
-        "title": "Camera & Microphone Troubleshooting Tips",
-        "paragraphs": [
-          "Always load https://malluchat.live/ over HTTPS and tap Allow when prompted for microphone or camera access. If your connection stalls when moving between Wi-Fi and mobile data, ICE renegotiation automatically works to restore audio and video."
-        ],
-        "bullets": [
-          "Confirm camera and microphone permissions are allowed for malluchat.live in browser settings.",
-          "Close other apps actively locking the camera hardware on mobile devices.",
-          "For optional calling token or verification questions, visit the Payment Help page."
-        ]
-      }
-    ],
-    "faqs": [
-      {
-        "q": "What browsers support WebRTC video calling on MalluChat?",
-        "a": "Modern Chrome, Safari, Firefox, and Edge browsers over HTTPS support peer-to-peer audio and video calling after granting camera and microphone permission."
-      },
-      {
-        "q": "Do I need to download an app to send voice notes or make calls?",
-        "a": "No. Voice messages and WebRTC 1-on-1 voice and video calls work directly in mobile and desktop browsers."
-      },
-      {
-        "q": "Can I switch between front and rear cameras during a video call?",
-        "a": "Yes. Supported mobile browsers include a camera-switch control right inside the active video call overlay."
-      }
+    "related": [
+      "mallu-chat-online",
+      "kerala-chat",
+      "mallu-stranger-chat"
     ]
   },
   "kerala-chat": {
-    "path": "/kerala-chat/",
-    "title": "Kerala Chat — Free Malayalam Friends & NRI Chat | MalluChat",
-    "description": "Join Kerala Chat on MalluChat to meet Malayalam friends from Kochi, Trivandrum, Kozhikode, Thrissur, and Gulf NRI hubs free without signup.",
-    "h1": "Kerala Chat — Free Malayalam Friends & NRI Community",
-    "ctaTitle": "Connect with Kerala & Global Malayalis",
-    "ctaDesc": "Chat live with people across all 14 Kerala districts and Malayali NRI communities worldwide with zero account registration.",
-    "ctaButton": "Join Kerala Chat Free →",
+    "title": "Kerala Chat – Conversation Starters for Malayalis | MalluChat",
+    "description": "Find Kerala conversation starters in Malayalam and Manglish for World Chat, from films and food to travel and keeping in touch with friends abroad.",
+    "h1": "Kerala chat ideas for Malayalis at home and abroad",
+    "intro": "MalluChat has one shared World Chat. Whether you’re in Kerala or away from home, start with a question anyone can answer without sharing their location.",
     "sections": [
       {
-        "title": "All 14 Kerala Districts & Worldwide NRI Hubs",
-        "paragraphs": [
-          "Kerala Chat on MalluChat brings together Malayalis across Ernakulam (Kochi), Thiruvananthapuram, Kozhikode, Thrissur, Malappuram, Kannur, Kollam, Alappuzha, Kottayam, Palakkad, Idukki, Wayanad, Pathanamthitta, and Kasaragod alongside Malayali NRIs living across the UAE, Qatar, Oman, Saudi Arabia, Europe, and North America."
-        ],
-        "bullets": [
-          "Regional & Local Conversations: Chat about Malayalam cinema, cricket, football, tech campuses, travel spots, and local city updates.",
-          "Malayalam & Manglish Support: Communicate comfortably in Malayalam script or everyday Manglish without formatting barriers.",
-          "Nearby Users & Direct Invites: Discover active profiles across Kerala towns and start consent-based 1-on-1 conversations."
+        "title": "Ask for a film recommendation",
+        "text": "“അടുത്തിടെ കണ്ട നല്ല സിനിമ ഏതാണ്?” means “What’s a good film you watched recently?” If you prefer Manglish, try “Aduthide kanda nalla cinema ethaanu?” Ask what made it memorable and let people know if you want to avoid spoilers."
+      },
+      {
+        "title": "Compare local favourites",
+        "text": "“ചായയുടെ കൂടെ എന്താണ് ഇഷ്ടം?” asks what people like with their tea. Try a choice like “Pazham pori or parippu vada?” A familiar snack can spark a conversation about how recipes differ from one family to another."
+      },
+      {
+        "title": "Plan a day out",
+        "text": "“Kozhikode oru divasam undenkil enthu cheyyum?” asks how someone would spend a day in Kozhikode. Ask about a public place, a dish or a favourite walk. Keep your address and travel dates out of the room."
+      },
+      {
+        "title": "Arrange a call across time zones",
+        "text": "If a friend lives abroad, agree on a day and include both local times in your message. When you’re both online, share the Private Space code directly with your friend. Keep the browser open while they join."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Is there a separate room for each district?",
+        "a": "No. The World tab opens the same public conversation for everyone. Mention the region you want to discuss in your message."
+      },
+      {
+        "q": "Can I join from outside India?",
+        "a": "You can open the website from abroad where it’s available. If a call won’t connect on your network, try a text message or a voice note."
+      }
+    ],
+    "related": [
+      "manglish-chat",
+      "mallu-chat-rooms",
+      "mallu-video-call"
+    ]
+  },
+  "mallu-stranger-chat": {
+    "title": "Mallu Stranger Chat – Private Requests & Room Codes | MalluChat",
+    "description": "Learn how private invitations work on MalluChat, how to join a friend with a six-character code, and what happens to recent chats when you leave.",
+    "h1": "From a public conversation to a private chat",
+    "intro": "On MalluChat, adults choose whom to invite. You can talk to a new person in World Chat first, or use a six-character code to start a one-to-one conversation with someone you already know.",
+    "sections": [
+      {
+        "title": "Invite someone from World Chat",
+        "steps": [
+          "Ask if they’d like to talk privately. “Private aayi samsaarikkaamo?” is one way to ask in Manglish.",
+          "Select their name beside Private Chat under their message. The invitation appears in Requests on their side.",
+          "Wait for them to accept. If they decline or don’t reply, leave the decision with them."
         ]
       },
       {
-        "title": "Safe, Respectful & Registration-Free Experience",
-        "paragraphs": [
-          "MalluChat keeps participation open without collecting phone numbers, OTP codes, or passwords while enforcing strict 18+ community guidelines and automated anti-spam protection."
-        ],
-        "bullets": [
-          "Zero Registration Walls: Pick a display alias and join conversations in seconds.",
-          "Consent-Based Private Space: Switch to encrypted 1-on-1 peer-to-peer WebRTC chat only when both users accept.",
-          "Respectful Community Rules: Abuse, spam flooding, and non-consensual behavior are prohibited under our Acceptable Use Policy."
+        "title": "Join a friend with a room code",
+        "steps": [
+          "Both of you should choose a display name and open Private Space.",
+          "One person selects Copy Code and sends the code directly to the other person outside World Chat. Treat the code like an invitation.",
+          "The other person enters those six characters under Join a Friend and selects Join. Check the name on the connection before sharing anything personal."
+        ]
+      },
+      {
+        "title": "What “private” means here",
+        "text": "The conversation is separate from World Chat. Messages can use direct browser connections or a third-party relay. A direct connection can reveal your IP address to the other participant, and recipients can save messages. Keep sensitive information out of the chat."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "How do I end the conversation?",
+        "a": "Use Leave in the private chat header. Leaving stops the session. The other person may still have copies of messages you exchanged."
+      },
+      {
+        "q": "Does opening a recent chat reconnect the call?",
+        "a": "No. Recent chats on this device shows saved messages. To talk again, start a new connection while both people are online."
+      },
+      {
+        "q": "Can I start a call with a Nearby Users profile?",
+        "a": "Nearby Users simulates calls with demo profiles. Use a private invitation or code to reach another person."
+      }
+    ],
+    "related": [
+      "mallu-video-call",
+      "mallu-chat-rooms",
+      "mallu-chat-online"
+    ]
+  },
+  "mallu-video-call": {
+    "title": "Mallu Video Calling App for the Browser | MalluChat",
+    "description": "Make a one-to-one Malayalam video or voice call in Private Space. Connect by invitation or room code and fix camera, microphone or call connection issues.",
+    "h1": "Make a Malayalam video or voice call in your browser",
+    "intro": "MalluChat is a browser-based video calling app for adults. You and a friend can talk one-to-one in Private Space without installing an app or exchanging phone numbers. Both of you need to be online.",
+    "sections": [
+      {
+        "title": "Start a call with a friend",
+        "steps": [
+          "Choose a nickname. Open Private Space and send your friend the six-character code using Copy Code. Your friend enters it under Join a Friend and taps Join. You can also use an accepted private request from World Chat.",
+          "Wait until the name and call controls appear. Choose the camera for video or the phone for voice. Ask before turning on video.",
+          "Allow microphone access and, for video, camera access. The other person needs to answer the call.",
+          "Use the microphone control to mute yourself. On supported phones you can switch cameras. Tap the red phone to end the call."
+        ]
+      },
+      {
+        "title": "If the picture or sound is missing",
+        "text": "Open malluchat.live directly in your browser. Check this site’s camera and microphone permissions and close any other app using the camera. If you can see your friend but can’t hear them, check your audio output and ask them to check mute."
+      },
+      {
+        "title": "If calls won’t connect",
+        "text": "A saved conversation isn’t an active connection. Open a fresh Private Space session, keep both tabs in the foreground and try voice first. If the network blocks calls, you can send a voice note in the chat instead."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Is a Nearby Users call the same as a Private Space call?",
+        "a": "No. Nearby Users has demo profiles and simulated calls, with some paid options. For a live conversation with another person, connect in Private Space."
+      },
+      {
+        "q": "Can I use voice without showing my face?",
+        "a": "Yes. Select the phone icon to start with audio only. A direct call may still reveal your IP address to the other participant."
+      },
+      {
+        "q": "Do I need to appear in World Chat to call a friend?",
+        "a": "You can join with a display name and exchange a room code privately. You don’t need to post a public message."
+      }
+    ],
+    "related": [
+      "mallu-stranger-chat",
+      "mallu-chat-rooms",
+      "mallu-chat-online"
+    ]
+  },
+  "manglish-chat": {
+    "title": "Manglish Chat Phrases with Malayalam & English | MalluChat",
+    "description": "Try everyday Malayalam chat phrases in Manglish, Malayalam script and English. Find ways to greet someone, ask for a call and end a conversation politely.",
+    "h1": "Manglish phrases for Malayalam chat",
+    "intro": "Manglish is Malayalam written with English letters. If you have an English keyboard, you can use the first line of each example in chat. The Malayalam spelling and English meaning appear below it.",
+    "sections": [
+      {
+        "title": "Say hello in the room",
+        "phrases": [
+          [
+            "Ellavarkkum namaskaaram!",
+            "എല്ലാവർക്കും നമസ്കാരം!",
+            "Hello everyone!"
+          ],
+          [
+            "Sukhamaano?",
+            "സുഖമാണോ?",
+            "How are you?"
+          ],
+          [
+            "Sukham, nandi. Ningalkko?",
+            "സുഖം, നന്ദി. നിങ്ങൾക്കോ?",
+            "I’m well, thank you. And you?"
+          ]
+        ]
+      },
+      {
+        "title": "Keep a conversation going",
+        "phrases": [
+          [
+            "Enthokkeyundu vishesham?",
+            "എന്തൊക്കെയുണ്ട് വിശേഷം?",
+            "What’s new?"
+          ],
+          [
+            "Ethu paattaanu ishtam?",
+            "ഏതു പാട്ടാണ് ഇഷ്ടം?",
+            "Which song do you like?"
+          ],
+          [
+            "Onnu koodi parayaamo?",
+            "ഒന്നു കൂടി പറയാമോ?",
+            "Could you say that again?"
+          ]
+        ]
+      },
+      {
+        "title": "Ask before calling",
+        "phrases": [
+          [
+            "Ippol samsaarikkaan samayamundo?",
+            "ഇപ്പോൾ സംസാരിക്കാൻ സമയമുണ്ടോ?",
+            "Do you have time to talk now?"
+          ],
+          [
+            "Video call cheyyaamo?",
+            "വീഡിയോ കോൾ ചെയ്യാമോ?",
+            "Can we have a video call?"
+          ],
+          [
+            "Ippol venda, pinne samsaarikkaam.",
+            "ഇപ്പോൾ വേണ്ട, പിന്നെ സംസാരിക്കാം.",
+            "Not now, let’s talk later."
+          ]
+        ]
+      },
+      {
+        "title": "Say goodbye",
+        "phrases": [
+          [
+            "Samsaarichathil santhosham.",
+            "സംസാരിച്ചതിൽ സന്തോഷം.",
+            "It was nice talking to you."
+          ],
+          [
+            "Naale kaanaam!",
+            "നാളെ കാണാം!",
+            "See you tomorrow!"
+          ]
         ]
       }
     ],
     "faqs": [
       {
-        "q": "Which Kerala cities and regions are active on MalluChat?",
-        "a": "Users connect from across all 14 Kerala districts—including Kochi, Thiruvananthapuram, Kozhikode, Thrissur, Malappuram, and Kannur—as well as Gulf and international Malayali NRI hubs."
+        "q": "Is there a single correct Manglish spelling?",
+        "a": "Spellings vary. “Sukhamaano?” and “Sukhamano?” both ask how someone is. Doubling the letter a is one way to show the longer sound in ആ."
       },
       {
-        "q": "Is Kerala Chat free to use without signing up?",
-        "a": "Yes. You can join Public Chat, browse Nearby Users, send voice notes or photos, and accept 1-on-1 Private Space invites without creating an account."
-      },
-      {
-        "q": "Can Malayalis living outside Kerala join Kerala Chat?",
-        "a": "Yes. MalluChat runs directly in any modern browser worldwide so NRIs in the GCC, UK, US, Australia, and beyond can stay connected."
+        "q": "Will MalluChat convert my message into Malayalam?",
+        "a": "The message is sent as you type it. To use Malayalam script, switch to a Malayalam keyboard on your device or copy a phrase from this page."
       }
+    ],
+    "related": [
+      "kerala-chat",
+      "ml/mallu-chat-online",
+      "mallu-chat-rooms"
+    ]
+  },
+  "ml/mallu-chat-online": {
+    "title": "മലയാളം ചാറ്റ് തുടങ്ങാം – രജിസ്ട്രേഷൻ വേണ്ട | MalluChat",
+    "description": "ഫോണിലോ കമ്പ്യൂട്ടറിലോ MalluChat തുറന്ന് ഒരു പേര് തിരഞ്ഞെടുത്ത് മലയാളത്തിലോ മംഗ്ലീഷിലോ ചാറ്റ് ചെയ്യാം. സ്വകാര്യമായി സംസാരിക്കാൻ റൂം കോഡ് ഉപയോഗിക്കുന്ന വിധവും അറിയാം.",
+    "h1": "രജിസ്ട്രേഷൻ ഇല്ലാതെ മലയാളത്തിൽ ചാറ്റ് ചെയ്യാം",
+    "intro": "18 വയസ്സ് തികഞ്ഞവർക്ക് MalluChat വഴി സൗജന്യമായി ചാറ്റ് ചെയ്യാം. ഫോണിലോ കമ്പ്യൂട്ടറിലോ ബ്രൗസർ തുറന്നാൽ മതി. ആപ്പ് ഡൗൺലോഡ് ചെയ്യേണ്ടതില്ല. ഫോൺ നമ്പറും ഇമെയിൽ വിലാസവും ആവശ്യമില്ല.",
+    "sections": [
+      {
+        "title": "ആദ്യത്തെ സന്ദേശം അയയ്ക്കാം",
+        "steps": [
+          "MalluChat തുറന്ന് World Chat തിരഞ്ഞെടുക്കുക. ഫോണിൽ താഴെയുള്ള World ബട്ടൺ അമർത്തുക. പേര് നൽകുന്നതിനു മുമ്പുതന്നെ പൊതുവായ സന്ദേശങ്ങൾ വായിക്കാം.",
+          "Join chat അല്ലെങ്കിൽ സന്ദേശം എഴുതാനുള്ള ഇടം അമർത്തുക. മറ്റുള്ളവർക്ക് കാണാൻ 2 മുതൽ 20 വരെ അക്ഷരങ്ങളുള്ള ഒരു പേര് നൽകി Start Chatting അമർത്തുക.",
+          "“സുഖമാണോ?” എന്നോ “Sukhamaano?” എന്നോ എഴുതി അയയ്ക്കാനുള്ള അമ്പടയാളം അമർത്തുക. ഈ സന്ദേശം മുറിയിലുള്ള എല്ലാവർക്കും വായിക്കാം."
+        ]
+      },
+      {
+        "title": "ഒരാളോട് മാത്രം സംസാരിക്കാൻ",
+        "text": "World Chat ൽ ഒരാളുടെ സന്ദേശത്തിനു താഴെ പേരിനൊപ്പമുള്ള Private Chat അമർത്തുക. അവർ ക്ഷണം സ്വീകരിച്ചാൽ സ്വകാര്യമായി സംസാരിക്കാം. പരിചയമുള്ള ആളാണെങ്കിൽ Private Space തുറന്ന് അവരുമായി മാത്രം റൂം കോഡ് പങ്കിടാം."
+      },
+      {
+        "title": "Nearby Users എന്താണ്?",
+        "text": "ഇവിടെ കാണുന്ന പ്രൊഫൈലുകളും കോളുകളും മാതൃകകളാണ്. ചില സൗകര്യങ്ങൾക്ക് പണം നൽകണം. മറ്റൊരാളുമായി നേരിട്ട് സംസാരിക്കാൻ Private Space ഉപയോഗിക്കുക."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "മലയാളം കീബോർഡ് വേണമോ?",
+        "a": "മംഗ്ലീഷിൽ എഴുതാൻ ഇംഗ്ലീഷ് കീബോർഡ് മതി. മലയാളം ലിപിയിൽ എഴുതാൻ മലയാളം കീബോർഡ് തിരഞ്ഞെടുക്കാം. മലയാളത്തിലുള്ള വാചകം പകർത്തി സന്ദേശത്തിൽ ചേർക്കുകയും ചെയ്യാം."
+      },
+      {
+        "q": "മറ്റൊരു ഫോണിൽ ഇതേ പേര് ലഭിക്കുമോ?",
+        "a": "നിങ്ങൾ നൽകിയ പേര് ഇപ്പോഴത്തെ ബ്രൗസറിലാണ് സൂക്ഷിക്കുന്നത്. മറ്റൊരു ഫോണിൽ വീണ്ടും പേര് നൽകേണ്ടിവരാം. പേര് മാത്രം നോക്കി ഒരാളുടെ വ്യക്തിത്വം ഉറപ്പിക്കാൻ കഴിയില്ല."
+      },
+      {
+        "q": "ക്യാമറയും മൈക്രോഫോണും അനുവദിക്കണോ?",
+        "a": "എഴുതിയ സന്ദേശം അയയ്ക്കാൻ ഇവ ആവശ്യമില്ല. ശബ്ദസന്ദേശത്തിന് മൈക്രോഫോണും വീഡിയോ കോളിന് രണ്ടും ആവശ്യമാണ്."
+      }
+    ],
+    "related": [
+      "ml/mallu-video-call",
+      "manglish-chat",
+      "mallu-chat-rooms"
+    ]
+  },
+  "ml/mallu-video-call": {
+    "title": "മലയാളം വീഡിയോ കോൾ ചെയ്യാം | MalluChat",
+    "description": "Private Space വഴി സുഹൃത്തുമായി വീഡിയോ കോളോ വോയ്‌സ് കോളോ ചെയ്യാം. റൂം കോഡ് പങ്കിടാനും ക്യാമറ, മൈക്രോഫോൺ പ്രശ്നങ്ങൾ പരിഹരിക്കാനും പഠിക്കാം.",
+    "h1": "ബ്രൗസറിൽ മലയാളം വീഡിയോ കോൾ എങ്ങനെ ചെയ്യാം?",
+    "intro": "18 വയസ്സ് തികഞ്ഞവർക്ക് MalluChat വഴി സുഹൃത്തുമായി സംസാരിക്കാം. ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുകയോ ഫോൺ നമ്പർ കൈമാറുകയോ വേണ്ട. കോൾ ചെയ്യുമ്പോൾ രണ്ടുപേരും ഓൺലൈനിൽ ഉണ്ടായിരിക്കണം.",
+    "sections": [
+      {
+        "title": "സുഹൃത്തിനെ വിളിക്കാൻ",
+        "steps": [
+          "ഒരു പേര് നൽകി Private Space തുറക്കുക. Copy Code അമർത്തി ആറു ചിഹ്നങ്ങളുള്ള കോഡ് സുഹൃത്തിനു മാത്രം അയയ്ക്കുക. സുഹൃത്ത് Join a Friend എന്ന ഭാഗത്ത് കോഡ് നൽകി Join അമർത്തണം. World Chat ൽ സ്വീകരിച്ച സ്വകാര്യ ക്ഷണം വഴിയും ബന്ധപ്പെടാം.",
+          "പേരും കോൾ ബട്ടണുകളും തെളിയുന്നതുവരെ കാത്തിരിക്കുക. വീഡിയോയ്ക്ക് ക്യാമറ ചിഹ്നവും ശബ്ദം മാത്രം മതിയെങ്കിൽ ഫോൺ ചിഹ്നവും അമർത്തുക. വീഡിയോ തുടങ്ങുന്നതിനു മുമ്പ് സുഹൃത്തിന്റെ സമ്മതം ചോദിക്കുക.",
+          "മൈക്രോഫോൺ ഉപയോഗിക്കാൻ അനുമതി നൽകുക. വീഡിയോയ്ക്ക് ക്യാമറയും അനുവദിക്കുക. സുഹൃത്ത് കോൾ സ്വീകരിക്കുന്നതുവരെ കാത്തിരിക്കുക.",
+          "ശബ്ദം താൽക്കാലികമായി നിർത്താൻ മൈക്രോഫോൺ ചിഹ്നം അമർത്താം. സൗകര്യമുള്ള ഫോണുകളിൽ ക്യാമറ മാറ്റാം. കോൾ അവസാനിപ്പിക്കാൻ ചുവന്ന ഫോൺ ബട്ടൺ അമർത്തുക."
+        ]
+      },
+      {
+        "title": "ചിത്രമോ ശബ്ദമോ ലഭിക്കുന്നില്ലെങ്കിൽ",
+        "text": "ബ്രൗസറിൽ malluchat.live നേരിട്ട് തുറക്കുക. ഈ സൈറ്റിന് ക്യാമറയും മൈക്രോഫോണും ഉപയോഗിക്കാൻ അനുമതിയുണ്ടോ എന്നു പരിശോധിക്കുക. ക്യാമറ ഉപയോഗിക്കുന്ന മറ്റ് ആപ്പുകൾ അടയ്ക്കുക. ശബ്ദം കേൾക്കുന്നില്ലെങ്കിൽ ഹെഡ്‌ഫോണും സുഹൃത്തിന്റെ മൈക്രോഫോണും പരിശോധിക്കുക."
+      },
+      {
+        "title": "കോൾ കിട്ടുന്നില്ലെങ്കിൽ",
+        "text": "പഴയ സന്ദേശങ്ങൾ തുറന്നാൽ മാത്രം കോൾ ചെയ്യാനാകില്ല. Private Space ൽ വീണ്ടും ബന്ധിപ്പിക്കുക. രണ്ടുപേരും ബ്രൗസർ തുറന്നുവച്ച് ആദ്യം വോയ്‌സ് കോൾ പരീക്ഷിക്കുക. ആവശ്യമെങ്കിൽ ശബ്ദസന്ദേശം അയയ്ക്കാം."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Nearby Users വഴിയും വിളിക്കാമോ?",
+        "a": "അവിടെയുള്ള കോളുകൾ മാതൃകകളാണ്. ചില സൗകര്യങ്ങൾക്ക് പണം നൽകണം. സുഹൃത്തിനെ നേരിട്ട് വിളിക്കാൻ Private Space ഉപയോഗിക്കുക."
+      },
+      {
+        "q": "മുഖം കാണിക്കാതെ സംസാരിക്കാമോ?",
+        "a": "ഫോൺ ചിഹ്നം അമർത്തിയാൽ ശബ്ദം മാത്രം ഉപയോഗിച്ച് വിളിക്കാം. നേരിട്ടുള്ള കണക്ഷനിൽ നിങ്ങളുടെ ഐപി വിലാസം മറ്റേയാൾക്ക് ലഭിച്ചേക്കാം."
+      },
+      {
+        "q": "World Chat ൽ സന്ദേശം അയയ്ക്കണോ?",
+        "a": "വേണ്ട. ഒരു പേര് നൽകിയ ശേഷം സുഹൃത്തുമായി സ്വകാര്യമായി റൂം കോഡ് പങ്കിട്ടാൽ മതി."
+      }
+    ],
+    "related": [
+      "ml/mallu-chat-online",
+      "mallu-stranger-chat",
+      "mallu-chat-rooms"
     ]
   }
 }
