@@ -87,7 +87,7 @@ dialog.gif-picker {
   border-radius: 20px;
   border: 1px solid var(--panel-border);
 }
-.gif-categories button[aria-pressed=true] { background: #d9fdd3; color: #075e43; border-color: transparent; }
+.gif-categories button[aria-pressed=true] { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
 .gif-grid, .gif-upload { overflow-y: auto; overscroll-behavior: contain; }
 .gif-grid {
   display: grid;
@@ -134,8 +134,8 @@ dialog.gif-picker {
   position: relative;
   overflow: hidden;
   margin-top: 14px;
-  background: #008069;
-  color: white;
+  background: var(--primary);
+  color: var(--on-primary);
   border-radius: 24px;
   min-height: 46px;
   width: 100%;

@@ -4273,9 +4273,9 @@ Thank you!`
                   </h1>
                 ) : (
                   <h1 className="chat-header-title" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-                    {viewMode === 'public'
-                      ? 'Public Chat'
-                      : 'Nearby Users'}
+                    {viewMode === 'public' ? 'Public Chat' : (
+                      <>Nearby Users <span className="nearby-demo-label">Demo</span></>
+                    )}
                   </h1>
                 )}
                 <div className="header-status">
@@ -4283,7 +4283,7 @@ Thank you!`
                   {viewMode === 'public'
                     ? publicStatus
                     : viewMode === 'random'
-                      ? `${demoUsers.filter(p => p.status === 'online').length} demo profiles online`
+                      ? `${demoUsers.filter(p => p.status === 'online').length} nearby users online`
                       : (status === 'connected' ? (directReady ? 'Connected' : mqttReady ? 'Connected (Relay)' : 'Reconnecting…') : status === 'history' ? 'Saved on this device' : (signalingReady || mqttReady) ? 'Waiting for user…' : 'Connecting…')}
                 </div>
               </div>
