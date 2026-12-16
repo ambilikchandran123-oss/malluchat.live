@@ -73,72 +73,9 @@ body {
   padding: 0;
 }
 
-/* Sidebars are hidden by default (Mobile approach) */
-.sidebar-left,
-.sidebar-right {
+/* Desktop navigation and room information */
+.sidebar-left, .sidebar-right, .room-symbol, .icon-btn.room-info-toggle {
   display: none;
-  flex-direction: column;
-  background: rgba(15, 17, 21, 0.4);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border-right: 1px solid var(--panel-border);
-  z-index: 100;
-  overflow-y: auto;
-}
-
-.sidebar-right {
-  border-right: none;
-  border-left: 1px solid var(--panel-border);
-}
-
-.sidebar-header {
-  padding: 1.5rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  border-bottom: 1px solid var(--panel-border);
-}
-
-.sidebar-header h2 {
-  font-size: 1.5rem;
-  margin: 0;
-  color: var(--primary);
-  font-weight: 700;
-}
-
-.desktop-nav {
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.nav-item-desktop {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 1rem;
-  border-radius: 12px;
-  cursor: pointer;
-  color: var(--text-muted);
-  font-weight: 500;
-  transition: var(--transition);
-}
-
-.nav-item-desktop:hover {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-main);
-}
-
-.nav-item-desktop.active {
-  background: rgba(74, 222, 128, 0.1);
-  color: var(--primary);
-}
-
-.sidebar-footer {
-  margin-top: auto;
-  padding: 1.5rem;
-  border-top: 1px solid var(--panel-border);
 }
 
 /* Chat Main Layout Container structure */
@@ -154,54 +91,6 @@ body {
   min-height: 0;
 }
 
-/* TABLET LAYOUT (2 Columns) */
-@media (min-width: 768px) {
-  #root {
-    background: none;
-  }
-
-  .sidebar-left {
-    display: flex;
-    width: 280px;
-    flex-shrink: 0;
-  }
-
-  .chat-main-container {
-    max-width: calc(100vw - 280px);
-  }
-
-  .bottom-bar-nav {
-    display: none !important;
-  }
-
-  .chat-header {
-    padding-top: 16px !important;
-  }
-}
-
-/* DESKTOP LAYOUT (3 Columns) */
-@media (min-width: 1024px) {
-  .app-layout {
-    justify-content: center;
-    background: radial-gradient(circle at 50% -20%, rgba(74, 222, 128, 0.08), transparent 60%);
-  }
-
-  .sidebar-left {
-    width: 320px;
-  }
-
-  .sidebar-right {
-    display: flex;
-    width: 320px;
-    flex-shrink: 0;
-  }
-
-  .chat-main-container {
-    max-width: 900px;
-    border-left: 1px solid var(--panel-border);
-    border-right: 1px solid var(--panel-border);
-  }
-}
 
 .bottom-bar-nav {
   display: flex;
@@ -1633,12 +1522,6 @@ body {
 
 .matches-grid::-webkit-scrollbar {
   display: none;
-}
-
-@media (min-width: 600px) {
-  .matches-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 /* Match Card */
@@ -3529,33 +3412,6 @@ body {
   .header-user-info:has(.nearby-demo-label) .avatar { display: none; }
 }
 
-.sidebar-brand-name {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text-main);
-}
-
-.sidebar-guide-link {
-  color: var(--text-muted);
-  text-decoration: none;
-  transition: color 0.15s ease;
-}
-
-.sidebar-guide-link:hover,
-.sidebar-guide-link:focus-visible {
-  color: var(--primary);
-}
-
-.mobile-guides-btn {
-  display: inline-flex;
-}
-
-@media (min-width: 1024px) {
-  .mobile-guides-btn {
-    display: none;
-  }
-}
-
 .mobile-guides-dropdown {
   position: absolute;
   top: calc(100% + 8px);
@@ -3635,7 +3491,4 @@ body {
   background: var(--bg-color);
   color: var(--text-muted);
   border-bottom: 1px solid var(--panel-border);
-}
-@media (min-width: 768px) {
-  .chat-screen .room-lobby { overflow-y: auto; justify-content: safe center !important; }
 }

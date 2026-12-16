@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 178" fill="none">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#12465a"/><stop offset=".59" stop-color="#25877e"/><stop offset="1" stop-color="#b6db9e"/>
+    </linearGradient>
+    <linearGradient id="water" x2="0" y2="1">
+      <stop stop-color="#5eb3a0"/><stop offset=".45" stop-color="#237b74"/><stop offset="1" stop-color="#123f48"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffeaad" stop-opacity=".55"/><stop offset="1" stop-color="#f5e88b" stop-opacity="0"/>
+    </radialGradient>
+    <path id="frond" d="M0 0Q18-23 39-14L32-14Q44-12 50-2L43-6 48 0 42-4 45 1 39-4 41 2 35-5 36 0 31-5 29 0 28-6 25 1 25-6 21 1 21-5 16 2 17-4 12 3 12-3 7 2 7-2Z"/>
+    <g id="palm" fill="currentColor">
+      <path d="M-26 113Q-18 46 1-1L4 1Q-13 48-17 113Z"/>
+      <use href="#frond" transform="rotate(-22)"/>
+      <use href="#frond" transform="rotate(18) scale(1.1)"/>
+      <use href="#frond" transform="rotate(58) scale(.85)"/>
+      <use href="#frond" transform="rotate(103) scale(.6)"/>
+      <use href="#frond" transform="scale(-1 1) rotate(-43) scale(.87)"/>
+      <use href="#frond" transform="scale(-1 1) rotate(-2)"/>
+      <use href="#frond" transform="scale(-1 1) rotate(36)"/>
+      <circle r="5"/>
+    </g>
+    <g id="boat">
+      <path d="M11 0V-11Q16-34 42-34H81Q98-34 105-12V0Z" fill="#092d32"/>
+      <path d="M10-13Q18-38 39-37H79Q96-37 108-13H78L68-21H28Z" fill="#987549"/>
+      <path d="M10-13Q21-26 40-26H64L79-13H108" stroke="#deb879" stroke-width="3"/>
+      <path d="M11-2V-13L8-12Q31-54 56-13H68V-1" fill="#123635"/>
+      <path d="M8-12Q31-54 56-13" stroke="#c49751" stroke-width="3"/>
+      <path d="M18-4v-11h8v11zm11 0v-13h9v13zm12 0v-11h6v11zm39-1v-6h12v6zm15 0v-6h6v6z" fill="#ffce79"/>
+      <path d="M116 1V-15H99L103-20H124L130-15H120V1Z" fill="#123232"/>
+      <path d="M-8-11Q0-3 20-3H122Q138-3 146-17Q145-6 132 4H6Q-4 1-8-11Z" fill="#06282e"/>
+      <path d="M-1-4Q45 1 109-2" stroke="#be8b40" stroke-width="2"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h420v118H0z"/>
+  <circle cx="171" cy="73" r="99" fill="url(#glow)"/>
+  <circle cx="171" cy="73" r="29" fill="#ffedb0"/>
+  <path d="M0 89l50-31 48 23 42-7 30 10 39-14 30-1 45-25 57 13 79-20v80H0z" fill="#458f7c"/>
+  <path d="M0 53q72 7 123 34l18-2 41 13 55-19 31-3 37-14 25 4 90-20v71H0z" fill="#22685f"/>
+  <path d="M0 79q86-2 131 20l92 11 56-14 54-22 32 4 55-15v57H0Z" fill="#155349"/>
+  <g stroke="#b6efd8" opacity=".58" stroke-linecap="round">
+    <path d="M95 62h46m-18-4h24m30 9h69m-40-4h17m40-25h54M131 24h23m165 21h28"/>
+    <path d="M125 15h1m80 12h1m102-6h1m-12 8h1m67-16h1m-217 30h1" stroke-width="2"/>
+  </g>
+  <path d="M216 34q6-2 10 3 4-7 12-6m4 12q4-1 7 2 2-5 8-4m-20-20q4-1 7 2 3-5 8-4" stroke="#0f4140" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M0 115h420v63H0z" fill="url(#water)"/>
+  <g stroke-linecap="round">
+    <path d="M137 117h64m-49 4h39m-49 5h32m-9 6h23m-38 5h24m-8 7h15m-26 9h12m1 10h9" stroke="#f2dd8e" stroke-width="2.5" opacity=".82"/>
+    <path d="M0 122h67m15 3h39m-91 8h79m-51 10h77m-22 5h24m-40 8h12m101-33h131m-29-3h108m-75 11h42m-44 15h77m-126 8h59m-145-8h14m92 15h40m-134 6h68" stroke="#12444a" stroke-width="3" opacity=".56"/>
+    <path d="M64 130h34m8-8h22m-6 15h15m81 14h33m-49 10h21m123-24h40m7-9h27m-175 34h14m-163 0h44" stroke="#8bcda7" opacity=".65" stroke-width="2"/>
+  </g>
+  <g color="#103f3c">
+    <use href="#palm" transform="translate(308 85) scale(.31)"/>
+    <use href="#palm" transform="translate(338 72) scale(-.4 .4)"/>
+    <use href="#palm" transform="translate(278 94) scale(.19)"/>
+    <path d="M234 116q9-9 22-6 12-10 28-8 15-9 30-8 10-12 30-7 33-21 76-8v39z" fill="currentColor"/>
+  </g>
+  <g color="#0b3532">
+    <use href="#palm" transform="translate(370 49) scale(-.67 .67)"/>
+    <use href="#palm" transform="translate(417 54) scale(.54)"/>
+    <use href="#palm" transform="translate(99 77) scale(.36)"/>
+    <use href="#palm" transform="translate(130 94) scale(.22)"/>
+    <path d="M0 86l41-7 35 17 27 6 23 7 29 8H0zM302 117l52-16 33-3 33-11v34Z" fill="currentColor"/>
+  </g>
+  <use href="#boat" transform="translate(223 136) scale(.78 -.34)" opacity=".36"/>
+  <use href="#boat" transform="translate(223 135) scale(.78)"/>
+  <g stroke="#65b9a0" stroke-linecap="round" opacity=".8">
+    <path d="M217 140h52m-25 4h29m11-4h48m-78 10h35m14-6h18"/>
+  </g>
+  <g color="#07292b">
+    <use href="#palm" transform="translate(51 31) scale(.97)"/>
+    <use href="#palm" transform="translate(22 71) scale(.58)"/>
+    <use href="#palm" transform="translate(74 82) scale(-.43 .43)"/>
+    <path d="M0 84l28 12 22 2 32 13 48 10L0 125zm0 54q43-10 74 9-8-14-16-20 21 8 28 29l31 9 21 13H0zm420-12q-30 2-52 29l-31 10-26 13h109z" fill="currentColor"/>
+  </g>
+</svg>

@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { CustomAudioPlayer } from './components/CustomAudioPlayer';
 import { MalluLogo } from './MalluLogo';
+import { RoomInfo } from './components/RoomInfo';
 import { PeerEngine, type IncomingMessage } from './utils/peer-engine';
 import { isSpam, RateLimiter } from './utils/spam-filter';
 import { ringtone } from './utils/ringtone';
-import { EllipsisVertical, MessageCircle, Send, Phone, PhoneCall, Link as LinkIcon, Copy, Mic, Check, CheckCheck, MicOff, PhoneOff, X, Reply, Trash2, Video, VideoOff, Users, Lock, Download, Shuffle, Crown, Upload, AlertTriangle, MapPin, Image as ImageIcon, Camera, Loader2, ChevronDown, SwitchCamera, Volume2, VolumeX, UserPlus, Clock, Inbox, HelpCircle, Mail } from 'lucide-react';
+import { Globe2, PanelRight, UserRound, EllipsisVertical, MessageCircle, Send, Phone, PhoneCall, Link as LinkIcon, Copy, Mic, Check, CheckCheck, MicOff, PhoneOff, X, Reply, Trash2, Video, VideoOff, Users, Lock, Download, Shuffle, Crown, Upload, AlertTriangle, MapPin, Image as ImageIcon, Camera, Loader2, ChevronDown, SwitchCamera, Volume2, VolumeX, UserPlus, Clock, Inbox, HelpCircle, Mail } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { motion } from 'framer-motion';
 import { GifPickerModal } from './components/GifPickerModal';
@@ -454,6 +455,8 @@ export default function App() {
   const [enlargedFallbackUrl, setEnlargedFallbackUrl] = useState<string | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState<boolean>(false);
   const [showMobileInfo, setShowMobileInfo] = useState<boolean>(false);
+  const [showRoomInfo, setShowRoomInfo] = useState(true);
+  const roomInfoButton = useRef<HTMLButtonElement>(null);
 
   // Reply State
   const [replyingTo, setReplyingTo] = useState<any | null>(null);
@@ -3139,6 +3142,9 @@ Thank you!`
     remoteStream.getVideoTracks().some(t => t.enabled && t.readyState === 'live')
   );
 
+  const RoomIcon = viewMode === 'public' ? Globe2 : viewMode === 'random' ? PhoneCall : Lock;
+  const historyUnavailable = viewMode === 'public' && roomState === 'retrying' && !worldCount && !mqttReady;
+
   // ======== RENDERS ======== 
   return (
     <main className="app-layout">
@@ -3496,59 +3502,63 @@ Thank you!`
         </div>
       )}
       {/* Left Sidebar (Desktop/Tablet) */}
-      <aside className="sidebar-left glass" aria-label="Primary Chat Navigation">
+      <aside className="sidebar-left" aria-label="Primary Chat Navigation">
         <div className="sidebar-header">
-          <MalluLogo size={36} />
+          <MalluLogo size={36} glow={false} />
           <span className="sidebar-brand-name">MalluChat</span>
         </div>
 
-        <nav className="desktop-nav">
-          <div className={`nav-item-desktop ${viewMode === 'public' ? 'active' : ''}`} onClick={() => setViewMode('public')}>
-            <Users size={20} />
-            World Chat
-          </div>
-          <div className={`nav-item-desktop ${viewMode === 'random' ? 'active' : ''}`} onClick={() => {
+        <nav className="desktop-nav" aria-label="Chat sections">
+          <h2 className="sidebar-label">Chats</h2>
+          <button type="button" className="nav-item-desktop" aria-pressed={viewMode === 'public'} onClick={() => setViewMode('public')}>
+            <span className="room-symbol public"><Globe2 size={22} /></span>
+            <span>World Chat<small>Public conversation</small></span>
+          </button>
+          <button type="button" className="nav-item-desktop" aria-pressed={viewMode === 'random'} onClick={() => {
             if (!username) {
               setShowLoginModal(true);
               return;
             }
             setViewMode('random');
           }}>
-            <PhoneCall size={20} className={viewMode === 'random' ? '' : 'calling-icon-anim'} />
-            Nearby Users
-          </div>
-          <div className={`nav-item-desktop ${viewMode === 'private' ? 'active' : ''}`} onClick={() => {
+            <span className="room-symbol random"><PhoneCall size={21} className={viewMode === 'random' ? '' : 'calling-icon-anim'} /></span>
+            <span>Nearby Users<small>Voice and video calls</small></span>
+          </button>
+          <button type="button" className="nav-item-desktop" aria-pressed={viewMode === 'private'} onClick={() => {
             if (!username && viewMode === 'public') {
               setShowLoginModal(true);
               return;
             }
             setViewMode('private');
           }}>
-            <Lock size={20} />
-            Private Space {privateUnread > 0 && <span className="requests-badge-pill">{privateUnread}</span>}
-          </div>
-          <div
-            className={`nav-item-desktop ${showRequestsModal ? 'active' : ''}`}
+            <span className="room-symbol private"><Lock size={21} /></span>
+            <span>Private Space<small>Rooms and saved chats</small></span>
+            {privateUnread > 0 && <span className="requests-badge-pill">{privateUnread}</span>}
+          </button>
+          <button
+            type="button"
+            className="nav-item-desktop"
+            aria-haspopup="dialog"
+            aria-expanded={showRequestsModal}
             onClick={() => setShowRequestsModal(true)}
-            style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <UserPlus size={20} />
-              <span>Chat Requests</span>
-            </div>
+            <span className="room-symbol requests"><UserPlus size={22} /></span>
+            <span>Chat Requests<small>Private invitations</small></span>
             {incomingRequests.length > 0 && (
               <span className="requests-badge-pill">{incomingRequests.length}</span>
             )}
-          </div>
+          </button>
         </nav>
 
         <div className="sidebar-footer">
-          <div className="header-status" style={{ padding: '0 1rem' }}>
-            <span className="status-dot"></span>
-            {viewMode === 'public'
-              ? publicStatus
-              : (status === 'connected' ? 'Secure Connect' : 'Waiting...')}
+          <span className="room-symbol" aria-hidden="true">
+            {username ? Array.from(username)[0].toUpperCase() : <UserRound size={20} />}
+          </span>
+          <div>
+            <strong>{username || 'Guest'}</strong>
+            <small>{username ? 'Your display name' : 'Browsing World Chat'}</small>
           </div>
+          {!username && <button type="button" className="desktop-join" onClick={() => setShowLoginModal(true)}>Join</button>}
         </div>
       </aside>
 
@@ -3851,7 +3861,7 @@ Thank you!`
         {/* Dedicated Chat Requests Area Modal */}
         {showRequestsModal && (
           <div className="chat-requests-overlay" onClick={() => setShowRequestsModal(false)}>
-            <div className="chat-requests-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="chat-requests-modal" role="dialog" aria-modal="true" aria-label="Chat Requests" onClick={(e) => e.stopPropagation()}>
               <div className="chat-requests-header">
                 <div className="chat-requests-title-wrap">
                   <div style={{ padding: '8px', background: 'rgba(74, 222, 128, 0.12)', color: 'var(--primary)', borderRadius: '12px', display: 'flex' }}>
@@ -4267,10 +4277,11 @@ Thank you!`
               <div className="avatar">
                 <MalluLogo size={32} />
               </div>
+              <span className={`room-symbol ${viewMode}`} aria-hidden="true"><RoomIcon size={23} /></span>
               <div style={{ marginLeft: '6px' }}>
                 {viewMode === 'private' ? (
                   <h1 className="chat-header-title" style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--primary)' }}>
-                    {remoteUsername}
+                    {status === 'disconnected' ? 'Private Space' : remoteUsername}
                   </h1>
                 ) : (
                   <h1 className="chat-header-title" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
@@ -4279,7 +4290,7 @@ Thank you!`
                     )}
                   </h1>
                 )}
-                <div className="header-status">
+                <div className="header-status" data-unavailable={historyUnavailable}>
                   <span className="status-dot"></span>
                   {viewMode === 'public'
                     ? publicStatus
@@ -4346,6 +4357,17 @@ Thank you!`
                   <X size={20} />
                 </button>
               )}
+              <button
+                ref={roomInfoButton}
+                type="button"
+                className="icon-btn room-info-toggle"
+                aria-controls="room-info"
+                aria-expanded={showRoomInfo}
+                title={showRoomInfo ? 'Hide room info' : 'Show room info'}
+                onClick={() => setShowRoomInfo(open => !open)}
+              >
+                <PanelRight size={20} />
+              </button>
             </div>
           </header>
 
@@ -4522,7 +4544,7 @@ Thank you!`
             </div>
           )}
 
-          {viewMode === 'public' && roomState === 'retrying' && !worldCount && !mqttReady && (
+          {historyUnavailable && (
             <div className="room-notice" role="status">
               <span>{publicMessages.some(m => m.type !== 'twingle-ad') ? 'History unavailable. Showing saved chats.' : 'Couldn’t load chat history.'}</span>
               <button onClick={() => refreshRoom.current()}>Retry</button>
@@ -4677,25 +4699,13 @@ Thank you!`
                         </span>
                       )}
                       {!isMine && msg.type !== 'ad' && !isTwingleAd && (
-                        <span
-                          className={viewMode === 'public' ? 'private-invite' : 'private-name'}
-                          style={{
-                            marginLeft: '4px',
-                            cursor: viewMode === 'public' ? 'pointer' : 'default',
-                            textDecoration: viewMode === 'public' ? 'underline' : 'none'
-                          }}
-                          onClick={() => {
-                            if (viewMode === 'public') {
-                              requestPrivateChat(msg.senderId, msg.senderName);
-                            }
-                          }}
-                        >
-                          <span style={{ opacity: 0.6 }}> • </span>
-                          <span style={{ fontSize: '0.8rem', fontWeight: 'bold', color: 'var(--username-color)' }}>
-                            {msg.senderName}
-                          </span>
-                          {viewMode === 'public' && <span style={{ fontSize: '0.6rem', marginLeft: '2px', color: 'var(--primary)', fontWeight: 'bold' }}>(Private Chat)</span>}
-                        </span>
+                        viewMode === 'public' ? (
+                          <button type="button" className="private-invite" onClick={() => requestPrivateChat(msg.senderId, msg.senderName)}>
+                            <span className="sender-name">{msg.senderName}</span> <span>(Private Chat)</span>
+                          </button>
+                        ) : (
+                          <span className="private-name sender-name">{msg.senderName}</span>
+                        )
                       )}
                       {isMine && viewMode === 'private' && msg.status === 'unconfirmed' && status === 'connected' && (directReady || mqttReady) && (
                         <button className="retry-public" onClick={() => retryPrivate(msg)}>Delivery unconfirmed · Retry</button>
@@ -4855,9 +4865,10 @@ Thank you!`
                       <input
                         type="file"
                         accept="image/*"
+                        aria-label="Send Image or Photo"
+                        className="photo-input"
                         onChange={handleImageFileUpload}
                         disabled={isUploadingImage || isSendingVoice}
-                        style={{ display: 'none' }}
                       />
                     </label>
                   </>
@@ -4921,33 +4932,14 @@ Thank you!`
         </div>
       </div>
 
-      {/* Right Sidebar (Desktop only) */}
-      <aside className="sidebar-right glass" aria-label="Room Information and Guides">
-        <div className="sidebar-header">
-          <h2 style={{ fontSize: '1.1rem' }}>Room Info</h2>
-        </div>
-        <div style={{ padding: '1.5rem', color: 'var(--text-muted)' }}>
-          <p>You are currently in <strong>{viewMode === 'public' ? 'World Chat' : viewMode === 'random' ? 'Nearby Users' : 'Private Space'}</strong>.</p>
-
-          <nav aria-label="Community Guides" style={{ marginTop: '1.5rem', fontSize: '0.84rem', display: 'flex', flexDirection: 'column', gap: '0.55rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--primary)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.2rem' }}>Guides &amp; Features</div>
-            <a href="/mallu-chat-online/" className="sidebar-guide-link">Mallu Chat Online Guide</a>
-            <a href="/mallu-chat-rooms/" className="sidebar-guide-link">Kerala Chat Rooms</a>
-            <a href="/kerala-chat/" className="sidebar-guide-link">Kerala Chat Community</a>
-            <a href="/mallu-stranger-chat/" className="sidebar-guide-link">1-on-1 Stranger Chat</a>
-            <a href="/mallu-video-call/" className="sidebar-guide-link">WebRTC Video Calling</a>
-          </nav>
-
-          <nav aria-label="Legal and Support" style={{ marginTop: '1rem', fontSize: '0.82rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', borderTop: '1px solid var(--panel-border)', paddingTop: '1rem' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '0.2rem' }}>Legal &amp; Support</div>
-            <a href="/terms/" className="sidebar-guide-link">Terms &amp; Conditions</a>
-            <a href="/privacy/" className="sidebar-guide-link">Privacy Policy</a>
-            <a href="/aup/" className="sidebar-guide-link">Acceptable Use Policy</a>
-            <a href="/disclaimer/" className="sidebar-guide-link">Disclaimer</a>
-            <a href="/payment-help/" className="sidebar-guide-link">Payment Help &amp; Support</a>
-          </nav>
-        </div>
-      </aside>
+      <RoomInfo
+        mode={viewMode}
+        open={showRoomInfo}
+        onClose={() => {
+          setShowRoomInfo(false);
+          roomInfoButton.current?.focus();
+        }}
+      />
 
       <GifPickerModal
         isOpen={showGifPicker}
