@@ -429,11 +429,11 @@ export default function App() {
   const liveCount = Math.max(worldCount, mqttCount);
   const displayLiveCount = liveCount > 0 ? ONLINE_COUNT_BASE + liveCount : 0;
   const displayRoomUsers = liveUsers === null ? null : ONLINE_COUNT_BASE + Math.max(1, liveUsers);
-  const publicStatus = displayLiveCount ? `${displayLiveCount} online · Live`
-    : mqttReady ? `${ONLINE_COUNT_BASE + 1} online · Live`
+  const publicStatus = displayLiveCount ? `${displayLiveCount} online users`
+    : mqttReady ? `${ONLINE_COUNT_BASE + 1} online users`
     : roomState === 'retrying' ? 'History unavailable'
     : roomState === 'loading' ? 'Loading history…'
-    : displayRoomUsers === null ? 'Public room' : `${displayRoomUsers} online`;
+    : displayRoomUsers === null ? 'Public room' : `${displayRoomUsers} online users`;
 
   // Private Chat States
   const [roomId, setRoomId] = useState<string>('');
