@@ -388,7 +388,11 @@ export default function App() {
   const [verificationError, setVerificationError] = useState<string | null>(null);
   const [copiedSupportEmail, setCopiedSupportEmail] = useState<boolean>(false);
   const [copiedUpi, setCopiedUpi] = useState<boolean>(false);
-  const targetUpiId = 'BHARATPE2J0A0P6U4O28675@unitype';
+  const targetUpiId = 'BHARATPE.8000846077@fbpe';
+  const buildUpiQrUrl = (amount: number) => {
+    const upiUrl = `upi://pay?pa=${targetUpiId}&pn=TWINGLE%20GOLD%20PLAN&am=${amount}&cu=INR`;
+    return `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodeURIComponent(upiUrl)}`;
+  };
   const [showQrCode, setShowQrCode] = useState<boolean>(false);
   const [currentTxnId, setCurrentTxnId] = useState<string>('');
   const [ringingTimeout, setRingingTimeout] = useState<any | null>(null);
@@ -1704,9 +1708,8 @@ Thank you!`
     setTimeout(() => setCopiedSupportEmail(false), 2000);
   };
 
-  const downloadUpiQrCode = async (amount: number, planLabel: string, txnId: string) => {
-    const upiUrl = `upi://pay?pa=${encodeURIComponent(targetUpiId)}&pn=MalluChat&mc=5734&tr=${txnId}&am=${amount}&cu=INR&tn=MalluChat%20Plan%20${encodeURIComponent(planLabel)}`;
-    const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodeURIComponent(upiUrl)}`;
+  const downloadUpiQrCode = async (amount: number) => {
+    const qrUrl = buildUpiQrUrl(amount);
     try {
       const response = await fetch(qrUrl);
       const blob = await response.blob();
@@ -1733,7 +1736,7 @@ Thank you!`
     const newTxnId = 'MC' + Date.now() + Math.floor(Math.random() * 1000);
     setCurrentTxnId(newTxnId);
 
-    downloadUpiQrCode(plan.amount, plan.label, newTxnId);
+    downloadUpiQrCode(plan.amount);
   };
 
   const handleCopyUpi = () => {
@@ -3216,16 +3219,14 @@ Thank you!`
                     <div className="qr-collapse-body">
                       <div className="qr-code-box">
                         <img
-                          src={`https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodeURIComponent(
-                            `upi://pay?pa=${targetUpiId}&pn=MalluChat&mc=5734&tr=${currentTxnId}&am=${selectedPlan.amount}&cu=INR&tn=MalluChat%20Plan%20${selectedPlan.label}`
-                          )}`}
+                          src={buildUpiQrUrl(selectedPlan.amount)}
                           alt="UPI QR Code"
                           className="qr-code-img"
                         />
                       </div>
                       <button
                         className="qr-download-btn"
-                        onClick={() => downloadUpiQrCode(selectedPlan.amount, selectedPlan.label, currentTxnId)}
+                        onClick={() => downloadUpiQrCode(selectedPlan.amount)}
                       >
                         <Download size={14} /> Download QR Code
                       </button>
