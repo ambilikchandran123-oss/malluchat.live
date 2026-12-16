@@ -390,8 +390,8 @@ export default function App() {
   const [copiedSupportEmail, setCopiedSupportEmail] = useState<boolean>(false);
   const [copiedUpi, setCopiedUpi] = useState<boolean>(false);
   const targetUpiId = 'BHARATPE.8000846077@fbpe';
-  const buildUpiQrUrl = (amount: number) => {
-    const upiUrl = `upi://pay?pa=${targetUpiId}&pn=TWINGLE%20GOLD%20PLAN&am=${amount}&cu=INR`;
+  const buildUpiQrUrl = (amount: number, planLabel: string) => {
+    const upiUrl = `upi://pay?pa=${targetUpiId}&pn=MalluChat&am=${amount}&cu=INR&tn=${encodeURIComponent(`MalluChat Plan ${planLabel}`)}`;
     return `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodeURIComponent(upiUrl)}`;
   };
   const [showQrCode, setShowQrCode] = useState<boolean>(false);
@@ -1711,8 +1711,8 @@ Thank you!`
     setTimeout(() => setCopiedSupportEmail(false), 2000);
   };
 
-  const downloadUpiQrCode = async (amount: number) => {
-    const qrUrl = buildUpiQrUrl(amount);
+  const downloadUpiQrCode = async (amount: number, planLabel: string) => {
+    const qrUrl = buildUpiQrUrl(amount, planLabel);
     try {
       const response = await fetch(qrUrl);
       const blob = await response.blob();
@@ -1739,7 +1739,7 @@ Thank you!`
     const newTxnId = 'MC' + Date.now() + Math.floor(Math.random() * 1000);
     setCurrentTxnId(newTxnId);
 
-    downloadUpiQrCode(plan.amount);
+    downloadUpiQrCode(plan.amount, plan.label);
   };
 
   const handleCopyUpi = () => {
@@ -3225,14 +3225,14 @@ Thank you!`
                     <div className="qr-collapse-body">
                       <div className="qr-code-box">
                         <img
-                          src={buildUpiQrUrl(selectedPlan.amount)}
+                          src={buildUpiQrUrl(selectedPlan.amount, selectedPlan.label)}
                           alt="UPI QR Code"
                           className="qr-code-img"
                         />
                       </div>
                       <button
                         className="qr-download-btn"
-                        onClick={() => downloadUpiQrCode(selectedPlan.amount)}
+                        onClick={() => downloadUpiQrCode(selectedPlan.amount, selectedPlan.label)}
                       >
                         <Download size={14} /> Download QR Code
                       </button>
