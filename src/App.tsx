@@ -5,7 +5,7 @@ import { RoomInfo } from './components/RoomInfo';
 import { PeerEngine, type IncomingMessage } from './utils/peer-engine';
 import { isSpam, RateLimiter } from './utils/spam-filter';
 import { ringtone } from './utils/ringtone';
-import { Globe2, PanelRight, UserRound, EllipsisVertical, MessageCircle, Send, Phone, PhoneCall, Link as LinkIcon, Copy, Mic, Check, CheckCheck, MicOff, PhoneOff, X, Reply, Trash2, Video, VideoOff, Users, Lock, Download, Shuffle, Crown, Upload, AlertTriangle, MapPin, Image as ImageIcon, Camera, Loader2, ChevronDown, SwitchCamera, Volume2, VolumeX, UserPlus, Clock, Inbox, HelpCircle, Mail } from 'lucide-react';
+import { Globe2, PanelRight, UserRound, EllipsisVertical, MessageCircle, Send, Phone, PhoneCall, Link as LinkIcon, Copy, Mic, Check, CheckCheck, MicOff, PhoneOff, X, Reply, Trash2, Video, VideoOff, Users, Lock, Shuffle, Crown, MapPin, Image as ImageIcon, Camera, Loader2, ChevronDown, SwitchCamera, Volume2, VolumeX, UserPlus, Clock, Inbox, HelpCircle } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { motion } from 'framer-motion';
 import { GifPickerModal } from './components/GifPickerModal';
@@ -363,7 +363,6 @@ export default function App() {
   // Premium paywall states
   const [isPremium] = useState<boolean>(() => localStorage.getItem('malluchat_premium') === 'true');
   const [paywallTriggerReason, setPaywallTriggerReason] = useState<'calling' | 'filter'>('calling');
-  const [isVerifyingPayment, setIsVerifyingPayment] = useState<boolean>(false);
   const [remoteCameraStatus, setRemoteCameraStatus] = useState<boolean>(false);
   const randomMatchActiveRef = useRef<string | null>(null);
 
@@ -374,28 +373,6 @@ export default function App() {
   const [, setLocationSource] = useState<'GPS' | 'Network' | 'Default'>('Default');
   const [activeCallingUser, setActiveCallingUser] = useState<any | null>(null);
   const [showPaywall, setShowPaywall] = useState<boolean>(false);
-  const [selectedPlan, setSelectedPlan] = useState<{ amount: number; duration: string; label: string } | null>(null);
-  const [paymentScreenshot, setPaymentScreenshot] = useState<string | null>(null);
-  const [screenshotFileName, setScreenshotFileName] = useState<string>('');
-  const [, setVerificationSubmitted] = useState<boolean>(false);
-  const [verificationAttempts, setVerificationAttempts] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem('malluchat_payment_verification_attempts');
-      return saved ? parseInt(saved, 10) : 0;
-    } catch (e) {
-      return 0;
-    }
-  });
-  const [verificationError, setVerificationError] = useState<string | null>(null);
-  const [copiedSupportEmail, setCopiedSupportEmail] = useState<boolean>(false);
-  const [copiedUpi, setCopiedUpi] = useState<boolean>(false);
-  const targetUpiId = 'BHARATPE.8000846077@fbpe';
-  const buildUpiQrUrl = (amount: number, planLabel: string) => {
-    const upiUrl = `upi://pay?pa=${targetUpiId}&pn=MalluChat&am=${amount}&cu=INR&tn=${encodeURIComponent(`MalluChat Plan ${planLabel}`)}`;
-    return `https://api.qrserver.com/v1/create-qr-code/?size=350x350&data=${encodeURIComponent(upiUrl)}`;
-  };
-  const [showQrCode, setShowQrCode] = useState<boolean>(false);
-  const [currentTxnId, setCurrentTxnId] = useState<string>('');
   const [ringingTimeout, setRingingTimeout] = useState<any | null>(null);
   const ringingTimeoutRef = useRef<any>(null);
   ringingTimeoutRef.current = ringingTimeout;
@@ -1262,9 +1239,9 @@ export default function App() {
     }
 
     setActiveCallingUser(enrichedUser);
-    ringtone.start();
 
     if (isPremium) {
+      ringtone.start();
       // If premium, connect call after 3 seconds of ringing
       const timeout = setTimeout(() => {
         ringtone.stop();
@@ -1282,13 +1259,9 @@ export default function App() {
       }, 3000);
       setRingingTimeout(timeout);
     } else {
-      // If not premium, manual calls to demo users always trigger the paywall!
-      const timeout = setTimeout(() => {
-        setPaywallTriggerReason('calling');
-        setShowPaywall(true);
-        ringtone.stop();
-      }, 1800);
-      setRingingTimeout(timeout);
+      // Payments are currently paused; show unavailable notice without payment or QR options.
+      setPaywallTriggerReason('calling');
+      setShowPaywall(true);
     }
   };
 
@@ -1551,15 +1524,6 @@ export default function App() {
     handleEndCall(true);
     setActiveCallingUser(null);
     setShowPaywall(false);
-    setSelectedPlan(null);
-    setPaymentScreenshot(null);
-    setScreenshotFileName('');
-    setVerificationSubmitted(false);
-    setIsVerifyingPayment(false);
-    setVerificationError(null);
-    setCopiedUpi(false);
-    setCurrentTxnId('');
-    setShowQrCode(false);
     isMatchInitiatorRef.current = false;
   };
 
@@ -1636,116 +1600,6 @@ export default function App() {
       senderId: myId,
       senderName: username
     });
-  };
-
-  const handleVerifyPayment = () => {
-    if (verificationAttempts >= 3) return;
-
-    setVerificationSubmitted(true);
-    setIsVerifyingPayment(true);
-    setVerificationError(null);
-
-    // Simulate transaction validation check
-    setTimeout(() => {
-      setIsVerifyingPayment(false);
-      const nextAttempts = verificationAttempts + 1;
-      setVerificationAttempts(nextAttempts);
-      try {
-        localStorage.setItem('malluchat_payment_verification_attempts', nextAttempts.toString());
-      } catch (e) {}
-
-      // Clean up dial / call triggers
-      if (ringingTimeout) clearTimeout(ringingTimeout);
-      setRingingTimeout(null);
-      ringtone.stop();
-
-      // DO NOT unlock feature and DO NOT show success message
-      if (nextAttempts < 3) {
-        const remaining = 3 - nextAttempts;
-        setVerificationError(
-          `Payment not verified: Suspected fake payment or Transaction ID (UTR) is not clearly visible in your screenshot. You have ${remaining} chance${remaining === 1 ? '' : 's'} remaining to submit a valid screenshot.`
-        );
-        // Reset uploaded file to allow user to choose another screenshot
-        setPaymentScreenshot(null);
-        setScreenshotFileName('');
-        setVerificationSubmitted(false);
-      } else {
-        // 3rd attempt reached: Block further submissions permanently and display mailing option
-        setVerificationError(
-          `Payment not verified: Suspected fake payment or Transaction ID (UTR) is missing or unreadable. Maximum verification attempts (3/3) exceeded. Automated screenshot submission is now disabled.`
-        );
-        setVerificationSubmitted(true);
-      }
-    }, 2500);
-  };
-
-  const handleOpenSupportMail = () => {
-    const supportEmail = 'teamtwingle@gmail.com';
-    const planName = selectedPlan?.label || 'Premium Calling Plan';
-    const planAmount = selectedPlan?.amount || 60;
-    const subject = encodeURIComponent(`MalluChat Payment Verification Issue - Plan ₹${planAmount}`);
-    const body = encodeURIComponent(
-`Hello MalluChat Support Team,
-
-My automated payment verification failed because the transaction ID / UTR could not be validated automatically (3 verification attempts exceeded).
-
-Please manually verify my attached payment screenshot and credit my account access.
-
---- Transaction & Account Details ---
-• User / Device ID: ${myId}
-• Reference ID: ${currentTxnId || 'MC' + Date.now()}
-• Selected Plan: ${planName} (₹${planAmount})
-• Target UPI ID: ${targetUpiId}
-• Date & Time: ${new Date().toLocaleString()}
-
-[NOTE]: I have attached my official payment receipt screenshot showing the full 12-digit UPI UTR / Transaction reference number to this email.
-
-Thank you!`
-    );
-    window.location.href = `mailto:${supportEmail}?subject=${subject}&body=${body}`;
-  };
-
-  const handleCopySupportEmail = () => {
-    navigator.clipboard.writeText('teamtwingle@gmail.com');
-    setCopiedSupportEmail(true);
-    setTimeout(() => setCopiedSupportEmail(false), 2000);
-  };
-
-  const downloadUpiQrCode = async (amount: number, planLabel: string) => {
-    const qrUrl = buildUpiQrUrl(amount, planLabel);
-    try {
-      const response = await fetch(qrUrl);
-      const blob = await response.blob();
-      const blobUrl = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = blobUrl;
-      a.download = `malluchat_payment_qr_${amount}_rupees.png`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(blobUrl);
-    } catch (e) {
-      console.error("Failed to download QR code image", e);
-    }
-  };
-
-  const handleSelectPlan = (plan: { amount: number; duration: string; label: string }) => {
-    setSelectedPlan(plan);
-    setPaymentScreenshot(null);
-    setScreenshotFileName('');
-    setVerificationSubmitted(false);
-    setVerificationError(null);
-
-    const newTxnId = 'MC' + Date.now() + Math.floor(Math.random() * 1000);
-    setCurrentTxnId(newTxnId);
-
-    downloadUpiQrCode(plan.amount, plan.label);
-  };
-
-  const handleCopyUpi = () => {
-    navigator.clipboard.writeText(targetUpiId);
-    setCopiedUpi(true);
-    setTimeout(() => setCopiedUpi(false), 2000);
   };
 
   useEffect(() => {
@@ -3151,12 +3005,12 @@ Thank you!`
 
 
 
-      {/* Paywall Subscription Modal */}
+      {/* Payments Paused Notice Modal */}
       {showPaywall && activeCallingUser && (
         <div className="paywall-overlay">
           <div className="paywall-card" role="dialog" aria-modal="true" aria-labelledby="plan-title">
             <button
-              className="icon-btn" aria-label="Close payment options"
+              className="icon-btn" aria-label="Close"
               style={{ position: 'absolute', top: '15px', right: '15px' }}
               onClick={handleCancelCall}
             >
@@ -3165,299 +3019,25 @@ Thank you!`
             <div className="paywall-crown">
               <Crown size={36} />
             </div>
-            <h3 id="plan-title">{paywallTriggerReason === 'filter' ? 'Unlock Gender Filtering' : 'Unlock Match Calling'}</h3>
+            <h3 id="plan-title">Payments Temporarily Paused</h3>
             <p>
               {paywallTriggerReason === 'filter'
-                ? 'Unlock Female & Male gender filters to call exactly who you want.'
-                : <>Connect with <span className="paywall-badge-title">{activeCallingUser.name}</span> and other nearby users instantly.</>}
+                ? 'Gender filtering is currently unavailable while payments are paused. Please check back later.'
+                : <>Calling <span className="paywall-badge-title">{activeCallingUser.name}</span> is currently unavailable while payments are paused. Please check back later.</>}
             </p>
 
-            {/* Plans Selection Grid */}
-            <div className="plans-grid">
-              {[
-                { amount: 60, duration: '1 Day', label: '1 Day Pass', type: 'standard', badge: '' },
-                { amount: 100, duration: '1 Month', label: 'Monthly Pack', type: 'popular', badge: 'Popular' },
-                { amount: 150, duration: '3 Months', label: 'VIP Gold', type: 'vip', badge: '👑 Best Value' }
-              ].map((plan) => (
-                <button
-                  type="button"
-                  aria-pressed={selectedPlan?.amount === plan.amount}
-                  key={plan.amount}
-                  className={`plan-card ${plan.type} ${selectedPlan?.amount === plan.amount ? 'active' : ''}`}
-                  onClick={() => handleSelectPlan(plan)}
-                >
-                  <span className="plan-indicator" aria-hidden="true">
-                    {selectedPlan?.amount === plan.amount && <Check size={15} />}
-                  </span>
-                  {plan.badge && (
-                    <span className={`card-badge ${plan.type}-badge`}>
-                      {plan.badge}
-                    </span>
-                  )}
-                  <span className="plan-card-duration">{plan.duration}</span>
-                  <span className="plan-card-price">₹{plan.amount}</span>
-                  <span className="plan-card-label">{plan.label}</span>
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              className="submit-verify-btn"
+              onClick={handleCancelCall}
+              style={{
+                background: 'var(--primary)',
+                color: 'var(--on-primary, black)'
+              }}
+            >
+              Close
+            </button>
 
-            {selectedPlan && (
-              <div className="payment-details-panel">
-                <div style={{ fontSize: '0.9rem', color: 'var(--text-main)', marginBottom: '4px', fontWeight: 700 }}>
-                  Step 1: Scan the QR Code to Pay
-                </div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--warning-text, #fbbf24)', marginBottom: '14px', fontWeight: 600 }}>
-                  ⚠️ Pay exactly ₹{selectedPlan.amount} (Transaction will show ₹{selectedPlan.amount})
-                </div>
-
-                {/* Collapsible QR Code Section */}
-                <div className="qr-collapse-container">
-                  <button
-                    className="qr-collapse-header"
-                    aria-expanded={showQrCode}
-                    onClick={() => setShowQrCode(!showQrCode)}
-                    style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between' }}
-                  >
-                    <span>{showQrCode ? 'Hide QR Code' : 'Scan QR (Pay from another device)'}</span>
-                    <span>{showQrCode ? '▲' : '▼'}</span>
-                  </button>
-                  {showQrCode && (
-                    <div className="qr-collapse-body">
-                      <div className="qr-code-box">
-                        <img
-                          src={buildUpiQrUrl(selectedPlan.amount, selectedPlan.label)}
-                          alt="UPI QR Code"
-                          className="qr-code-img"
-                        />
-                      </div>
-                      <button
-                        className="qr-download-btn"
-                        onClick={() => downloadUpiQrCode(selectedPlan.amount, selectedPlan.label)}
-                      >
-                        <Download size={14} /> Download QR Code
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Copy UPI VPA Option */}
-                <div style={{ width: '100%', borderTop: '1px solid rgba(255,255,255,0.06)', paddingTop: '12px' }}>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '6px', textAlign: 'left', fontWeight: 600 }}>
-                    Or manually transfer to UPI ID:
-                  </div>
-                  <div className="upi-copy-row" style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%' }}>
-                    <div style={{
-                      flex: 1,
-                      background: 'var(--inset-bg, rgba(0, 0, 0, 0.4))',
-                      border: '1px solid rgba(255, 255, 255, 0.1)',
-                      borderRadius: '8px',
-                      padding: '8px 12px',
-                      fontSize: '0.8rem',
-                      fontFamily: 'monospace',
-                      color: 'var(--text-main)',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap'
-                    }}>
-                      {targetUpiId}
-                    </div>
-                    <button
-                      data-copied={copiedUpi} onClick={handleCopyUpi}
-                      style={{
-                        background: copiedUpi ? 'var(--primary)' : 'rgba(255, 255, 255, 0.1)',
-                        border: '1px solid rgba(255, 255, 255, 0.2)',
-                        borderRadius: '8px',
-                        color: copiedUpi ? 'var(--on-primary, black)' : 'var(--text-main)',
-                        padding: '8px 16px',
-                        fontSize: '0.8rem',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                        transition: 'all 0.2s',
-                        whiteSpace: 'nowrap'
-                      }}
-                    >
-                      <Copy size={14} /> {copiedUpi ? 'Copied!' : 'Copy ID'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {selectedPlan && (
-              <div className="verification-section">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                  <h4 style={{ margin: 0 }}>Step 2: Upload Payment Screenshot</h4>
-                  {verificationAttempts > 0 && (
-                    <span
-                      className={`attempts-counter-pill ${verificationAttempts >= 3 ? 'exhausted' : 'warning'}`}
-                    >
-                      Attempts: {Math.min(verificationAttempts, 3)}/3
-                    </span>
-                  )}
-                </div>
-
-                {verificationAttempts >= 3 ? (
-                  /* 3rd Attempt Reached: Submission permanently blocked + mailing option */
-                  <div className="verification-locked-card">
-                    <div className="verification-locked-header">
-                      <AlertTriangle size={24} className="locked-icon" />
-                      <div>
-                        <div className="locked-title">Payment Verification Blocked</div>
-                        <div className="locked-subtitle">Maximum 3 of 3 attempts used</div>
-                      </div>
-                    </div>
-
-                    <div className="locked-message">
-                      Your payment is <strong>not verified</strong> because of a suspected fake payment or the Transaction ID (UTR) is not clearly visible in the submitted screenshots. <strong>Screenshot submissions are now blocked.</strong>
-                    </div>
-
-                    {/* Prominent Mailing Option */}
-                    <div className="support-mailing-box">
-                      <div className="mailing-header">
-                        <Mail size={18} style={{ color: 'var(--primary)' }} />
-                        <span className="mailing-title">Resolve Payment Issue via Email</span>
-                      </div>
-                      <p className="mailing-desc">
-                        Since automated verification failed 3 times, please send your original payment receipt screenshot to our official support team for manual verification:
-                      </p>
-
-                      <div className="email-display-row">
-                        <span className="email-address">teamtwingle@gmail.com</span>
-                        <button
-                          type="button"
-                          className="copy-email-btn"
-                          data-copied={copiedSupportEmail} onClick={handleCopySupportEmail}
-                          title="Copy Email Address"
-                        >
-                          {copiedSupportEmail ? <Check size={14} /> : <Copy size={14} />}
-                          <span>{copiedSupportEmail ? 'Copied' : 'Copy Email'}</span>
-                        </button>
-                      </div>
-
-                      <button
-                        type="button"
-                        className="open-mail-btn"
-                        onClick={handleOpenSupportMail}
-                      >
-                        <Mail size={16} />
-                        <span>Send Verification Email to Support</span>
-                      </button>
-
-                      <div className="mailing-note">
-                        💡 <strong>Tip:</strong> In your email, please attach the full uncropped screenshot from your UPI app showing the 12-digit UTR and include your Ref ID: <code style={{ color: 'var(--primary)', fontWeight: 'bold' }}>{currentTxnId || 'MC' + Date.now()}</code>.
-                      </div>
-                    </div>
-
-                    <div style={{ marginTop: '12px', textAlign: 'center' }}>
-                      <a
-                        href="/payment-help/"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="payment-help-link-block"
-                      >
-                        <HelpCircle size={15} />
-                        <span>Visit Payment Help &amp; Token Redemption Page</span>
-                      </a>
-                    </div>
-                  </div>
-                ) : (
-                  /* Attempts < 3: Upload zone and submit button */
-                  <>
-                    {verificationError && (
-                      <div className="verification-error-alert">
-                        <AlertTriangle size={20} style={{ flexShrink: 0, marginTop: '2px', color: 'var(--error-text, #f87171)' }} />
-                        <div>
-                          <div style={{ fontWeight: 700, color: 'var(--error-text, #f87171)', marginBottom: '4px' }}>
-                            Verification Failed (Attempt {verificationAttempts} of 3)
-                          </div>
-                          <div style={{ fontSize: '0.82rem', color: 'var(--error-text, #fca5a5)', lineHeight: 1.45 }}>
-                            {verificationError}
-                          </div>
-                          <div style={{ fontSize: '0.78rem', color: 'var(--warning-text, #fbbf24)', marginTop: '6px', fontWeight: 600 }}>
-                            ⚠️ {3 - verificationAttempts} chance{3 - verificationAttempts === 1 ? '' : 's'} remaining. Make sure the 12-digit UTR / Transaction ID is fully visible.
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {!paymentScreenshot ? (
-                      <label className="upload-zone">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          style={{ display: 'none' }}
-                          onChange={(e) => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              setScreenshotFileName(file.name);
-                              const reader = new FileReader();
-                              reader.onload = (event) => {
-                                setPaymentScreenshot(event.target?.result as string);
-                              };
-                              reader.readAsDataURL(file);
-                            }
-                          }}
-                        />
-                        <Upload className="upload-icon" size={24} />
-                        <div className="upload-zone-text">Click to upload or drag screenshot here</div>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                          Upload clear screenshot showing the UPI Transaction ID / UTR
-                        </div>
-                      </label>
-                    ) : (
-                      <div className="screenshot-preview-container">
-                        <img src={paymentScreenshot} alt="Payment screenshot preview" className="screenshot-preview" />
-                        <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '8px', wordBreak: 'break-all' }}>
-                          {screenshotFileName}
-                        </div>
-                        <button
-                          className="remove-screenshot-btn"
-                          disabled={isVerifyingPayment}
-                          onClick={() => {
-                            setPaymentScreenshot(null);
-                            setScreenshotFileName('');
-                            setVerificationSubmitted(false);
-                          }}
-                        >
-                          Remove
-                        </button>
-                      </div>
-                    )}
-
-                    <button
-                      className="submit-verify-btn"
-                      disabled={!paymentScreenshot || isVerifyingPayment}
-                      onClick={handleVerifyPayment}
-                      style={{
-                        background: paymentScreenshot && !isVerifyingPayment ? 'var(--primary)' : 'rgba(255,255,255,0.05)',
-                        color: paymentScreenshot && !isVerifyingPayment ? 'var(--on-primary, black)' : 'var(--text-muted)'
-                      }}
-                    >
-                      {isVerifyingPayment ? (
-                        <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                          <Loader2 size={16} className="spin-animation" />
-                          Verifying transaction with UPI gateway...
-                        </span>
-                      ) : (
-                        'Submit Payment Verification'
-                      )}
-                    </button>
-
-                    {isVerifyingPayment && (
-                      <div className="payment-warning-alert" style={{ background: 'rgba(59, 130, 246, 0.08)', borderColor: 'rgba(59, 130, 246, 0.25)', color: 'var(--info-text, #93c5fd)' }}>
-                        <Loader2 size={18} className="spin-animation" style={{ flexShrink: 0, marginTop: '2px' }} />
-                        <span>Verifying transaction with UPI gateway, please wait...</span>
-                      </div>
-                    )}
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* Payment Issues & Customer Support Button (Subtle melted green glass design) */}
             <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.06)', textAlign: 'center', width: '100%' }}>
               <a
                 href="/payment-help/"
@@ -3483,19 +3063,9 @@ Thank you!`
                   width: '100%',
                   boxSizing: 'border-box'
                 }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.background = 'rgba(74, 222, 128, 0.12)';
-                  e.currentTarget.style.borderColor = 'rgba(74, 222, 128, 0.35)';
-                  e.currentTarget.style.boxShadow = '0 0 12px rgba(74, 222, 128, 0.15)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.background = 'rgba(74, 222, 128, 0.06)';
-                  e.currentTarget.style.borderColor = 'rgba(74, 222, 128, 0.18)';
-                  e.currentTarget.style.boxShadow = 'none';
-                }}
               >
                 <HelpCircle size={14} style={{ opacity: 0.85 }} />
-                <span>Payment Issues? Click here for Help &amp; Support</span>
+                <span>Already paid? Help &amp; Support</span>
               </a>
             </div>
           </div>
