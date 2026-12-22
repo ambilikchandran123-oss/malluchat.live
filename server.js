@@ -1,4 +1,7 @@
 import http from 'http';
+import express from 'express';
+import { ExpressPeerServer } from 'peer';
+import { hasBlockedLink } from './src/utils/invite-links.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -23,7 +26,12 @@ setInterval(() => {
   }
 }, 60000); // Check every minute
 
-const server = http.createServer((req, res) => {
+const app = express();
+const server = http.createServer(app);
+const signaling = new WebSocketServer({ noServer: true, path: '/signal/peerjs' });
+app.use('/signal', ExpressPeerServer(server, { createWebSocketServer: () => signaling }));
+
+app.use((req, res) => {
   // Enable CORS
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -66,6 +74,11 @@ const server = http.createServer((req, res) => {
       try {
         const msg = JSON.parse(body);
         if (msg && msg.id) {
+          if (msg.type === 'text' && (typeof msg.text !== 'string' || hasBlockedLink(msg.text))) {
+            res.writeHead(400, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Only MalluChat room invite links are allowed.' }));
+            return;
+          }
           msg.timestamp = msg.timestamp || Date.now();
 
           // Only cache public messages in global history (don't store private relay msgs)
@@ -140,8 +153,12 @@ const server = http.createServer((req, res) => {
   });
 });
 
-// Attach WebSocket Server
-const wss = new WebSocketServer({ server });
+// Keep private WebRTC signaling separate from the World Chat broadcast socket.
+const wss = new WebSocketServer({ noServer: true, path: '/ws' });
+server.on('upgrade', (req, socket, head) => {
+  const target = signaling.shouldHandle(req) ? signaling : wss;
+  target.handleUpgrade(req, socket, head, client => target.emit('connection', client, req));
+});
 
 const broadcastClientCount = () => {
   const count = wss.clients.size;
@@ -184,5 +201,5 @@ wss.on('close', () => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+  console.log(`Server is running on port ${server.address().port}`);
 });

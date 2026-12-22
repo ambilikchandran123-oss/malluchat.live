@@ -3,11 +3,13 @@ import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { CustomAudioPlayer } from './components/CustomAudioPlayer';
 import { MalluLogo } from './MalluLogo';
 import { PaymentPlans } from './components/PaymentPlans';
+import { RoomInvite } from './components/RoomInvite';
+import { inviteCode, inviteLink, roomCode } from './utils/invite-links.js';
 import { RoomInfo } from './components/RoomInfo';
 import { PeerEngine, type IncomingMessage } from './utils/peer-engine';
 import { isSpam, RateLimiter } from './utils/spam-filter';
 import { ringtone } from './utils/ringtone';
-import { Globe2, PanelRight, UserRound, EllipsisVertical, MessageCircle, Send, Phone, PhoneCall, Link as LinkIcon, Copy, Mic, Check, CheckCheck, MicOff, PhoneOff, X, Reply, Trash2, Video, VideoOff, Users, Lock, Shuffle, Crown, MapPin, Image as ImageIcon, Camera, Loader2, ChevronDown, SwitchCamera, Volume2, VolumeX, UserPlus, Clock, Inbox, HelpCircle } from 'lucide-react';
+import { Globe2, PanelRight, UserRound, EllipsisVertical, MessageCircle, Send, Phone, PhoneCall, Link as LinkIcon, Mic, Check, CheckCheck, MicOff, PhoneOff, X, Reply, Trash2, Video, VideoOff, Users, Lock, Shuffle, Crown, MapPin, Image as ImageIcon, Camera, Loader2, ChevronDown, SwitchCamera, Volume2, VolumeX, UserPlus, Clock, Inbox, HelpCircle } from 'lucide-react';
 import { v4 as uuidv4 } from 'uuid';
 import { motion } from 'framer-motion';
 import { GifPickerModal } from './components/GifPickerModal';
@@ -422,6 +424,7 @@ export default function App() {
 
   // Private Chat States
   const [roomId, setRoomId] = useState<string>('');
+  const [joinError, setJoinError] = useState('');
   const [myId, setMyId] = useState<string>('');
   const [peerEngine] = useState(() => new PeerEngine());
   const [status, setStatus] = useState<string>('disconnected');
@@ -472,7 +475,8 @@ export default function App() {
 
   const selectChatSection = (section: typeof viewMode) => {
     tapFeedback();
-    if (!username && (section === 'random' || (section === 'private' && viewMode === 'public'))) {
+    if (!username && section !== 'public') {
+      if (section === 'private') setViewMode('private');
       setShowLoginModal(true);
       return;
     }
@@ -2599,17 +2603,49 @@ export default function App() {
     }, 25000);
   };
 
-  const goPrivate = (isHost: boolean) => {
-    if (!username) { setShowLoginModal(true); return; }
-    if (!isHost) {
-      const targetId = roomId.trim().toUpperCase();
-      if (!targetId) return alert("Enter Room ID to join");
-      if (targetId === (myIdRef.current || peerEngine.id)) return alert("You cannot private chat with yourself!");
-      startPrivateInvite(targetId, targetId, 'room-join');
+  const openRoomInvite = (code: string) => {
+    if (statusRef.current === 'connected' || statusRef.current === 'connecting') {
+      alert('Leave your current private chat or cancel your request before joining another room.');
       return;
     }
-    viewModeRef.current = 'private';
+    if (statusRef.current === 'history') {
+      setMessages([]);
+      setStatus('disconnected');
+      setRemoteUsername('User');
+    }
+    setRoomId(code);
+    setJoinError('');
     setViewMode('private');
+    if (!usernameRef.current) setShowLoginModal(true);
+  };
+
+  useEffect(() => {
+    const handleRoomLink = () => {
+      const match = /^#room=([a-zA-Z0-9]{6})$/.exec(window.location.hash);
+      if (!match) return;
+      openRoomInvite(match[1].toUpperCase());
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    };
+    handleRoomLink();
+    window.addEventListener('hashchange', handleRoomLink);
+    return () => window.removeEventListener('hashchange', handleRoomLink);
+  }, []);
+
+  const joinRoom = () => {
+    if (!username) { setShowLoginModal(true); return; }
+    const targetId = roomCode(roomId);
+    if (!targetId) return setJoinError('Enter a six-character code or a MalluChat invite link.');
+    if (targetId === (myIdRef.current || peerEngine.id)) return setJoinError('This is your own room code.');
+    setRoomId(targetId);
+    setJoinError('');
+    startPrivateInvite(targetId, targetId, 'room-join');
+  };
+
+  const shareRoomInvite = (link: string) => {
+    if (!username) { setShowLoginModal(true); return; }
+    setPublicInput(draft => draft.split(/\s+/).includes(link) ? draft : [draft.trimEnd(), link].filter(Boolean).join(' '));
+    setReplyingTo(null);
+    setViewMode('public');
   };
 
   const requestPrivateChat = (remoteId: string, remoteName: string) => {
@@ -2625,7 +2661,7 @@ export default function App() {
     if (!inputText.trim()) return;
 
     if (isSpam(inputText)) {
-      alert("Anti-Spam active: Links or phone numbers are not allowed.");
+      alert("Only MalluChat room invite links are allowed. Phone numbers are blocked.");
       setInputText('');
       return;
     }
@@ -2718,7 +2754,7 @@ export default function App() {
 
   const handleSendPublic = () => {
     if (!publicInput.trim()) return;
-    if (isSpam(publicInput)) return alert("Spam blocked.");
+    if (isSpam(publicInput)) return alert('Only MalluChat room invite links are allowed. Phone numbers are blocked.');
     if (!rateLimiter.current.checkLimit()) return alert("Slow down.");
 
     const msg = {
@@ -4022,10 +4058,11 @@ export default function App() {
           {viewMode === 'private' && !['connected', 'history'].includes(status) && (
             <div className="room-lobby" style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem' }}>
               <div style={{ padding: '2rem', background: 'rgba(0,0,0,0.2)', borderRadius: '16px', textAlign: 'center', maxWidth: '300px' }}>
-                <LinkIcon size={40} color="var(--primary)" style={{ marginBottom: '1rem' }} />
-                <h3 style={{ marginBottom: '1rem' }}>{status === 'connecting' ? `Connecting to ${remoteUsername}...` : (signalingReady || mqttReady) ? 'Your Room is Ready' : 'Connecting to Private Space…'}</h3>
-                <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-                  {status === 'connecting' ? 'Waiting for them to accept your request...' : (signalingReady || mqttReady) ? 'Send this exact code to your friend to securely connect.' : 'Your code will appear when the connection is ready.'}
+                <h3>{status === 'connecting' ? `Connecting to ${remoteUsername}…` : 'Private chat'}</h3>
+                <p className="invite-status" role="status">
+                  {status === 'connecting' ? 'Waiting for them to accept your request…'
+                    : signalingReady || mqttReady ? 'Your room is ready. Keep this tab open for requests.'
+                    : 'Connecting… Joining works once both people are online.'}
                 </p>
                 {status === 'connecting' && (
                   <button
@@ -4049,44 +4086,27 @@ export default function App() {
                     Cancel Request
                   </button>
                 )}
-                {status !== 'connecting' && (signalingReady || mqttReady) && myId && (
-                  <div className="share-container">
-                    <div className="share-link" style={{ fontSize: '1.5rem', fontWeight: 'bold', letterSpacing: '2px' }}>{myId || '...'}</div>
-                    <button className="copy-btn" onClick={() => navigator.clipboard.writeText(myId)} style={{ marginTop: '0.5rem' }}>
-                      <Copy size={14} style={{ display: 'inline', marginRight: '4px' }} /> Copy Code
-                    </button>
-                  </div>
-                )}
-
                 {status !== 'connecting' && (
-                  <div style={{ marginTop: '2rem', width: '100%' }}>
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '0.5rem', textTransform: 'uppercase' }}>Or Join a Friend</div>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <input
-                        className="input-field"
-                        aria-label="Room code"
-                        placeholder="Room code"
-                        value={roomId}
-                        onChange={e => setRoomId(e.target.value.toUpperCase())}
-                        onKeyDown={e => {
-                          if (e.key === 'Enter') {
-                            if (!username) { setShowLoginModal(true); return; }
-                            if (!roomId.trim()) { alert("Enter code"); return; }
-                            goPrivate(false);
-                          }
-                        }}
-                        style={{ padding: '0.6rem', flex: 1 }}
-                        maxLength={6}
-                      />
-                      <button className="btn btn-primary" style={{ padding: '0.6rem 1rem', width: 'auto', margin: 0 }} onClick={() => {
-                        if (!username) { setShowLoginModal(true); return; }
-                        if (!roomId.trim()) { alert("Enter code"); return; }
-                        goPrivate(false);
-                      }}>
-                        Join
-                      </button>
-                    </div>
-                  </div>
+                  <>
+                    {myId && <RoomInvite key={myId} code={myId} onShare={shareRoomInvite} />}
+                    <form className="join-room" onSubmit={event => { event.preventDefault(); joinRoom(); }}>
+                      <label htmlFor="friend-room">Join a Friend</label>
+                      <div>
+                        <input
+                          id="friend-room"
+                          className="input-field"
+                          aria-label="Room code"
+                          placeholder="Code or invite link"
+                          autoCapitalize="off"
+                          spellCheck={false}
+                          value={roomId}
+                          onChange={event => { setRoomId(event.target.value); setJoinError(''); }}
+                        />
+                        <button type="submit" className="btn btn-primary">Join</button>
+                      </div>
+                      {joinError && <p role="alert">{joinError}</p>}
+                    </form>
+                  </>
                 )}
                 {status === 'disconnected' && (
                   <SavedChats onOpen={(peerId, name) => {
@@ -4169,7 +4189,20 @@ export default function App() {
                         </div>
                       )}
 
-                      {msg.type === 'text' && msg.text}
+                      {msg.type === 'text' && msg.text?.split(/(\s+)/).map((part: string, index: number) => {
+                        const code = inviteCode(part);
+                        if (!code) return part;
+                        return (
+                          <a key={index} className="room-invite-link" href={inviteLink(code)}
+                            onClick={event => {
+                              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                              event.preventDefault();
+                              openRoomInvite(code);
+                            }}>
+                            <Lock size={14} /> Private chat · {code}
+                          </a>
+                        );
+                      })}
                       {msg.type === 'gif' && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', maxWidth: '280px' }}>
                           <img

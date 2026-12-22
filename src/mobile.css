@@ -283,8 +283,6 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
     overflow-wrap: anywhere;
   }
   .room-lobby p, .join-overlay p { line-height: 1.5; }
-  .room-lobby .share-container { background: var(--primary-soft); border-color: var(--panel-border); }
-  .room-lobby .copy-btn { min-height: 42px; padding: 0 18px; border-radius: 14px; }
   .call-overlay:not(.join-overlay), .chat-requests-overlay { background: #041019b8; }
   .join-overlay h2 { letter-spacing: -.6px; }
   .input-field { min-width: 0; min-height: 48px; font-size: 16px; background: var(--bg-color); border-radius: 14px; }

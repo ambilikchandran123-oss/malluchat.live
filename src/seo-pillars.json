@@ -143,8 +143,8 @@
         "title": "Join a friend with a room code",
         "steps": [
           "Both of you should choose a display name and open Private Space.",
-          "One person selects Copy Code and sends the code directly to the other person outside World Chat. Treat the code like an invitation.",
-          "The other person enters those six characters under Join a Friend and selects Join. Check the name on the connection before sharing anything personal."
+          "Choose Copy Code or Create invite link. Share in World Chat adds the link to your draft. If you send it, anyone in the room can request a chat.",
+          "Open the invite or paste its link or six-character code under Join a Friend. Select Join and wait for the other person to accept."
         ]
       },
       {

@@ -1,3 +1,5 @@
+import { hasBlockedLink } from './invite-links.js';
+
 // Keep the existing browser keys so an update doesn't orphan yesterday's chats.
 export const PUBLIC_KEY = 'malluchat_public_messages';
 const PRIVATE_PREFIX = 'malluchat_private_messages_';
@@ -14,7 +16,7 @@ export function hasMessageFields(m: any): boolean {
 export function isPublicChatMessage(m: any): boolean {
   if (!hasMessageFields(m) || m.isPrivate || m.recipientId || m.targetId) return false;
   switch (m.type) {
-    case 'text': return typeof m.text === 'string' && !!m.text.trim();
+    case 'text': return typeof m.text === 'string' && !!m.text.trim() && !hasBlockedLink(m.text);
     case 'voice': return !!m.voiceBlob;
     case 'image': return !!(m.imageUrl || m.thumbUrl);
     case 'gif': return !!m.gifUrl;

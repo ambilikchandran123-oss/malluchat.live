@@ -10,6 +10,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': 'http://localhost:3000',
+      '/signal': { target: 'http://localhost:3000', ws: true },
       '/ws': {
         target: 'ws://localhost:3000',
         ws: true,

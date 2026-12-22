@@ -1,21 +1,7 @@
-export const isSpam = (message: string): boolean => {
-  // Anti-Spam Protection
-  // 1. Block Links (http, https, www, .com, .net, etc)
-  const linkRegex = /((https?:\/\/)|(www\.))[^\s]+|\.[a-z]{2,}(\/[^\s]*)?/i;
-  
-  // 2. Block Phone Numbers (basic check for consecutive digits that look like a phone number)
-  const phoneRegex = /\b\d{7,15}\b/g;
+import { hasBlockedLink } from './invite-links.js';
 
-  if (linkRegex.test(message)) {
-    return true;
-  }
-
-  if (phoneRegex.test(message)) {
-    return true;
-  }
-
-  return false;
-};
+export const isSpam = (message: string): boolean =>
+  hasBlockedLink(message) || /\b\d{7,15}\b/.test(message);
 
 export const generateMathChallenge = () => {
   const num1 = Math.floor(Math.random() * 10) + 1;

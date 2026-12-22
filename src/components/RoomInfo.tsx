@@ -15,7 +15,7 @@ const rooms = {
   },
   private: {
     title: 'Private Space',
-    description: 'Share a room code with a friend to chat one-on-one.',
+    description: 'Share your code or invite link. Only people you accept can join.',
   },
 };
 

@@ -1,3 +1,4 @@
+import { roomCode } from './invite-links.js';
 import Peer, { type DataConnection, type MediaConnection } from 'peerjs';
 
 export type MessageType =
@@ -44,6 +45,12 @@ export type IncomingMessage = {
 };
 
 export const PEER_CONFIG = {
+  ...(['localhost', '127.0.0.1'].includes(location.hostname) && /^https?:$/.test(location.protocol) && location.port ? {
+    host: location.hostname,
+    port: Number(location.port),
+    secure: location.protocol === 'https:',
+    path: '/signal',
+  } : {}),
   debug: 1,
   config: {
     iceServers: [
@@ -82,7 +89,7 @@ function savePeerId(id: string): void {
 }
 
 function generateFreshPeerId(): string {
-  return Math.random().toString(36).substring(2, 8).toUpperCase();
+  return Math.floor(Math.random() * 36 ** 6).toString(36).padStart(6, '0').toUpperCase();
 }
 
 export class PeerEngine {
@@ -183,7 +190,7 @@ export class PeerEngine {
     this.clearInitTimeout();
     this.clearSignalingReconnectTimer();
 
-    let id = this.id || readStoredPeerId();
+    let id = this.id || roomCode(readStoredPeerId());
     if (!id) {
       id = generateFreshPeerId();
       savePeerId(id);

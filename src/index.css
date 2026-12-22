@@ -671,39 +671,78 @@ body {
   display: none;
 }
 
-/* Share Link Container */
-.share-container {
-  background: rgba(0, 0, 0, 0.2);
-  padding: 1rem;
-  border-radius: 12px;
-  border: 1px dashed var(--primary);
-  text-align: center;
-  margin-top: 1rem;
+/* Private Space invites */
+.invite-status, .room-invite p, .join-room p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-muted);
 }
-
+.invite-status { margin: 6px 0 18px; }
+.room-invite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.invite-code-row, .invite-link-row, .join-room > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.invite-code-row {
+  justify-content: space-between;
+  padding: 12px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  font-size: 13px;
+  color: var(--success-text);
+  text-align: left;
+}
 .share-link {
-  word-break: break-all;
-  font-family: monospace;
-  color: var(--primary);
-  margin: 0.5rem 0;
-  font-size: 0.9rem;
+  display: block;
+  font: bold clamp(20px, 6vw, 24px) monospace;
+  color: var(--text-main);
+  letter-spacing: .08em;
+  user-select: all;
+  -webkit-user-select: all;
 }
-
-.copy-btn {
-  background: transparent;
-  border: 1px solid var(--primary);
+.room-invite button, .room-invite-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--primary);
-  padding: 0.4rem 0.8rem;
-  border-radius: 8px;
+}
+.room-invite button {
+  background: var(--raised);
+  border: none;
+  border-radius: 14px;
+  min-height: 44px;
+  padding: 8px 12px;
   cursor: pointer;
-  font-size: 0.8rem;
-  transition: var(--transition);
 }
-
-.copy-btn:hover {
-  background: var(--primary);
-  color: #000;
+.room-invite button:hover { filter: brightness(1.1); }
+.invite-code-row button { background: transparent; padding: 6px; font-size: 13px; }
+.room-invite .invite-share { background: var(--primary); color: var(--on-primary); }
+.invite-link-text {
+  flex: 1;
+  min-width: 0;
+  padding: 8px;
+  background: var(--inset-bg);
+  color: var(--text-main);
+  border: 1px solid var(--field-border);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+  font-size: 13px;
+  line-height: 1.45;
 }
+.join-room { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--panel-border); }
+.join-room label { display: block; font-size: 15px; font-weight: 600; margin-bottom: 10px; }
+.join-room .input-field { padding: 10px; flex: 1; min-width: 0; min-height: 44px; }
+.join-room .btn { width: auto; padding: 10px 18px; min-height: 44px; }
+.join-room [role=alert], .room-invite [role=alert] { color: var(--error-text); margin-top: 6px; }
+.room-invite-link { min-height: 36px; text-decoration: underline; text-underline-offset: 3px; }
+.msg-sent .room-invite-link { color: #baffd4; }
 
 /* Error Toast */
 .error-toast {
