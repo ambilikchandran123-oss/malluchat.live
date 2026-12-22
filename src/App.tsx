@@ -380,6 +380,7 @@ export default function App() {
   const [, setLocationSource] = useState<'GPS' | 'Network' | 'Default'>('Default');
   const [activeCallingUser, setActiveCallingUser] = useState<any | null>(null);
   const [showPaywall, setShowPaywall] = useState<boolean>(false);
+  const [nearbyRing, setNearbyRing] = useState<1 | 2>(1);
   const [ringingTimeout, setRingingTimeout] = useState<any | null>(null);
   const ringingTimeoutRef = useRef<any>(null);
   ringingTimeoutRef.current = ringingTimeout;
@@ -1217,6 +1218,8 @@ export default function App() {
     locateUser();
   }, [viewMode]);
 
+  useEffect(() => () => ringtone.stop(), []);
+
   // Call duration timer effect (runs for both real peer and demo calls)
   useEffect(() => {
     let interval: any;
@@ -1281,11 +1284,16 @@ export default function App() {
       setRingingTimeout(timeout);
     } else {
       setPaywallTriggerReason('calling');
-      setShowPaywall(true);
+      setNearbyRing(1);
+      ringtone.ringTwice(
+        () => setNearbyRing(2),
+        () => setShowPaywall(true),
+      );
     }
   };
 
   const handleEndCall = (stopTracks = true) => {
+    ringtone.stop();
     if (matchConnectionTimeoutRef.current) {
       clearTimeout(matchConnectionTimeoutRef.current);
       matchConnectionTimeoutRef.current = null;
@@ -3012,6 +3020,7 @@ export default function App() {
   };
 
 
+  const isNearbyPreview = !isPremium && !inCall && !showPaywall && activeCallingUser?.id?.startsWith('demo-');
   const hasRemoteVideoFeed = inCall && !!remoteStream && (
     remoteCameraStatus ||
     remoteStream.getVideoTracks().some(t => t.enabled && t.readyState === 'live')
@@ -3040,11 +3049,17 @@ export default function App() {
               <Crown size={36} />
             </div>
             <h3 id="plan-title">MalluChat VIP plans</h3>
-            <p>
-              {paywallTriggerReason === 'filter'
-                ? 'Choose a VIP plan for gender filters and calling tokens.'
-                : 'Choose a plan for calling tokens and VIP access. Nearby profiles are demos.'}
-            </p>
+            {paywallTriggerReason === 'filter' ? (
+              <p>Choose a VIP plan for gender filters and calling tokens.</p>
+            ) : (
+              <>
+                <div className="paywall-call">
+                  {activeCallingUser.isVideo ? <Video size={18} /> : <Phone size={18} />}
+                  <span>{activeCallingUser.isVideo ? 'Video' : 'Voice'} call with <strong>{activeCallingUser.name}</strong></span>
+                </div>
+                <p>Choose a plan for calling tokens and VIP access.<br />Calls with this profile are simulated.</p>
+              </>
+            )}
             <PaymentPlans />
             <a className="payment-help-action" href="/payment-help/" target="_blank" rel="noopener noreferrer">
               <HelpCircle size={17} /> Payment Help &amp; Claims
@@ -3547,9 +3562,9 @@ export default function App() {
               <div className="whatsapp-header-info">
                 <div className="whatsapp-call-sub">
                   {activeCallingUser?.isVideo || !isCameraOff ? <Video size={17} /> : <Phone size={16} />}
-                  <span>{viewMode === 'random' ? 'Demo' : 'MalluChat'} {activeCallingUser?.isVideo || !isCameraOff ? 'video' : 'voice'} call</span>
+                  <span>MalluChat {activeCallingUser?.isVideo || !isCameraOff ? 'video' : 'voice'} call</span>
                 </div>
-                {(activeCallingUser?.isVideo || !isCameraOff) && (
+                {!isNearbyPreview && (activeCallingUser?.isVideo || !isCameraOff) && (
                   <>
                     <div className="whatsapp-contact-name">{activeCallingUser?.name || remoteUsername || 'User'}</div>
                     {activeCallingUser?.locationText && (
@@ -3570,7 +3585,7 @@ export default function App() {
             </div>
 
             {/* Video Call Mode vs Voice Call Mode */}
-            {(activeCallingUser?.isVideo || !isCameraOff) ? (
+            {!isNearbyPreview && (activeCallingUser?.isVideo || !isCameraOff) ? (
               /* ================= VIDEO CALL LAYOUT ================= */
               <div className="whatsapp-video-stage">
                 {/* Main Fullscreen Video Feed */}
@@ -3748,14 +3763,14 @@ export default function App() {
                 <div className="whatsapp-voice-name">
                   {activeCallingUser?.name || remoteUsername || 'User'}
                 </div>
-                <div className="whatsapp-voice-status">
-                  {!inCall ? 'Calling...' : 'Voice Call Active'}
+                <div className="whatsapp-voice-status" role="status">
+                  {isNearbyPreview ? `Ringing… ${nearbyRing} of 2` : inCall ? 'Voice Call Active' : 'Calling...'}
                 </div>
-                <div className="whatsapp-voice-meta">
-                  {viewMode === 'random' ? <span>Simulated call with a demo profile</span> : (
-                    <><Lock size={12} /><span>End-to-end encrypted</span></>
-                  )}
-                </div>
+                {viewMode !== 'random' && (
+                  <div className="whatsapp-voice-meta">
+                    <Lock size={12} /><span>End-to-end encrypted</span>
+                  </div>
+                )}
                 {activeCallingUser?.locationText && (
                   <div className="call-location">
                     <MapPin size={12} />
@@ -3763,47 +3778,55 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Voice Bottom Floating Controls Dock */}
-                <div className="whatsapp-dock">
-                  <button
-                    className={`whatsapp-ctrl-btn ${isSpeakerMuted ? 'off' : ''}`}
-                    onClick={toggleSpeaker}
-                    data-label={isSpeakerMuted ? 'Sound on' : 'Sound off'} aria-pressed={isSpeakerMuted} title={isSpeakerMuted ? 'Sound on' : 'Sound off'}
-                  >
-                    {isSpeakerMuted ? <VolumeX size={22} /> : <Volume2 size={22} />}
-                  </button>
-                  <button
-                    className="whatsapp-ctrl-btn"
-                    onClick={handleTurnCameraOn}
-                    data-label="Video" title="Switch to Video Call"
-                  >
-                    <Video size={22} />
-                  </button>
-                  <button
-                    className={`whatsapp-ctrl-btn ${isMicMuted ? 'off' : ''}`}
-                    onClick={toggleMute}
-                    data-label={isMicMuted ? 'Unmute' : 'Mute'} aria-pressed={isMicMuted} title={isMicMuted ? 'Unmute' : 'Mute'}
-                  >
-                    {isMicMuted ? <MicOff size={22} /> : <Mic size={22} />}
-                  </button>
-                  {viewMode === 'random' && inCall && (
+                {isNearbyPreview ? (
+                  <div className="whatsapp-dock nearby-ring-dock">
+                    <button type="button" className="whatsapp-ctrl-btn end-call" onClick={handleCancelCall}
+                      data-label="Cancel" aria-label="Cancel call" title="End Call">
+                      <PhoneOff size={24} />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="whatsapp-dock">
+                    <button
+                      className={`whatsapp-ctrl-btn ${isSpeakerMuted ? 'off' : ''}`}
+                      onClick={toggleSpeaker}
+                      data-label={isSpeakerMuted ? 'Sound on' : 'Sound off'} aria-pressed={isSpeakerMuted} title={isSpeakerMuted ? 'Sound on' : 'Sound off'}
+                    >
+                      {isSpeakerMuted ? <VolumeX size={22} /> : <Volume2 size={22} />}
+                    </button>
                     <button
                       className="whatsapp-ctrl-btn"
-                      style={{ background: '#f59e0b', color: '#000' }}
-                      onClick={handleSkipCall}
-                      data-label="Skip" title="Skip to Next Match"
+                      onClick={handleTurnCameraOn}
+                      data-label="Video" title="Switch to Video Call"
                     >
-                      <Shuffle size={22} />
+                      <Video size={22} />
                     </button>
-                  )}
-                  <button
-                    className="whatsapp-ctrl-btn end-call"
-                    onClick={inCall ? () => handleEndCall() : handleCancelCall}
-                    data-label="End" title="End Call"
-                  >
-                    <PhoneOff size={24} />
-                  </button>
-                </div>
+                    <button
+                      className={`whatsapp-ctrl-btn ${isMicMuted ? 'off' : ''}`}
+                      onClick={toggleMute}
+                      data-label={isMicMuted ? 'Unmute' : 'Mute'} aria-pressed={isMicMuted} title={isMicMuted ? 'Unmute' : 'Mute'}
+                    >
+                      {isMicMuted ? <MicOff size={22} /> : <Mic size={22} />}
+                    </button>
+                    {viewMode === 'random' && inCall && (
+                      <button
+                        className="whatsapp-ctrl-btn"
+                        style={{ background: '#f59e0b', color: '#000' }}
+                        onClick={handleSkipCall}
+                        data-label="Skip" title="Skip to Next Match"
+                      >
+                        <Shuffle size={22} />
+                      </button>
+                    )}
+                    <button
+                      className="whatsapp-ctrl-btn end-call"
+                      onClick={inCall ? () => handleEndCall() : handleCancelCall}
+                      data-label="End" title="End Call"
+                    >
+                      <PhoneOff size={24} />
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -3824,9 +3847,7 @@ export default function App() {
                   </h1>
                 ) : (
                   <h1 className="chat-header-title" style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-                    {viewMode === 'public' ? home.heading : (
-                      <>Nearby Users <span className="nearby-demo-label">Demo</span></>
-                    )}
+                    {viewMode === 'public' ? home.heading : 'Nearby Users'}
                   </h1>
                 )}
                 <div className="header-status" data-nosnippet="" data-unavailable={historyUnavailable}>
@@ -3834,7 +3855,7 @@ export default function App() {
                   {viewMode === 'public'
                     ? publicStatus
                     : viewMode === 'random'
-                      ? `${demoUsers.filter(p => p.status === 'online').length} nearby users online`
+                      ? `${demoUsers.filter(p => p.status === 'online').length} simulated profiles`
                       : (status === 'connected' ? (directReady ? 'Connected' : mqttReady ? 'Connected (Relay)' : 'Reconnecting…') : status === 'history' ? 'Saved on this device' : (signalingReady || mqttReady) ? 'Waiting for user…' : 'Connecting…')}
                 </div>
               </div>

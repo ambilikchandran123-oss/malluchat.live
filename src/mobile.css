@@ -682,6 +682,13 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   box-shadow: 0 6px 20px #00100f33;
 }
 .whatsapp-call-overlay .whatsapp-incoming-dock { padding-bottom: 38px !important; }
+.whatsapp-call-overlay .nearby-ring-dock {
+  width: auto;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
 .whatsapp-dock .whatsapp-ctrl-btn {
   position: relative;
   width: clamp(44px, 12vw, 54px);

@@ -1,86 +1,76 @@
+const RING_MS = 1700;
+const SECOND_RING_MS = RING_MS + 600;
+
 class RingtoneGenerator {
   private audioCtx: AudioContext | null = null;
-  private osc1: OscillatorNode | null = null;
-  private osc2: OscillatorNode | null = null;
-  private gainNode: GainNode | null = null;
-  private isPlaying: boolean = false;
-  private activeTimeout: any = null;
+  private isPlaying = false;
+  private endTimer?: number;
+  private secondRingTimer?: number;
 
-  start(loop: boolean = false) {
+  start(loop = false) {
     if (this.isPlaying) return;
+    this.play(loop ? 'continuous' : 'single');
+    if (!loop) this.endTimer = window.setTimeout(() => this.stop(), RING_MS + 100);
+  }
+
+  ringTwice(onSecondRing: () => void, onComplete: () => void) {
+    this.stop();
+    this.play('double');
+    // Keep the screen sequence running even on devices where audio is unavailable.
+    this.secondRingTimer = window.setTimeout(onSecondRing, SECOND_RING_MS);
+    this.endTimer = window.setTimeout(() => {
+      this.stop();
+      onComplete();
+    }, SECOND_RING_MS + RING_MS);
+  }
+
+  private play(mode: 'continuous' | 'single' | 'double') {
     this.isPlaying = true;
-
     try {
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioContextClass = window.AudioContext ||
+        (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (!AudioContextClass) return;
-      
-      this.audioCtx = new AudioContextClass();
-      if (this.audioCtx.state === 'suspended') {
-        this.audioCtx.resume();
+      const ctx = new AudioContextClass();
+      this.audioCtx = ctx;
+      if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+
+      const volume = ctx.createGain();
+      volume.connect(ctx.destination);
+      const start = ctx.currentTime;
+      const scheduleRing = (at: number) => {
+        const end = at + RING_MS / 1000;
+        volume.gain.setValueAtTime(0, at);
+        volume.gain.linearRampToValueAtTime(0.12, at + 0.1);
+        if (mode === 'continuous') return;
+        volume.gain.setValueAtTime(0.12, end - 0.2);
+        volume.gain.exponentialRampToValueAtTime(0.001, end);
+        volume.gain.setValueAtTime(0, end);
+      };
+      scheduleRing(start);
+      if (mode === 'double') scheduleRing(start + SECOND_RING_MS / 1000);
+
+      // Both tones share the same envelope and audio clock.
+      for (const frequency of [440, 480]) {
+        const oscillator = ctx.createOscillator();
+        oscillator.frequency.value = frequency;
+        oscillator.connect(volume);
+        oscillator.start(start);
       }
-      
-      // Standard Indian/US ringback frequencies: 440 Hz + 480 Hz
-      this.osc1 = this.audioCtx.createOscillator();
-      this.osc2 = this.audioCtx.createOscillator();
-      this.gainNode = this.audioCtx.createGain();
-
-      this.osc1.frequency.value = 440;
-      this.osc2.frequency.value = 480;
-
-      // Adjust gain/volume so it is pleasant
-      this.gainNode.gain.setValueAtTime(0, this.audioCtx.currentTime);
-      this.gainNode.gain.linearRampToValueAtTime(0.12, this.audioCtx.currentTime + 0.1);
-      
-      this.osc1.connect(this.gainNode);
-      this.osc2.connect(this.gainNode);
-      this.gainNode.connect(this.audioCtx.destination);
-
-      this.osc1.start();
-      this.osc2.start();
-
-      if (!loop) {
-        // Automatically taper off after 1.7 seconds to prepare for the paywall
-        this.gainNode.gain.setValueAtTime(0.12, this.audioCtx.currentTime + 1.5);
-        this.gainNode.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + 1.7);
-        
-        this.activeTimeout = setTimeout(() => {
-          this.stop();
-        }, 1800);
-      }
-    } catch (e) {
-      console.error('Failed to play ringtone via Web Audio API', e);
+    } catch (error) {
+      console.warn('Ringtone unavailable', error);
     }
   }
 
   stop() {
+    window.clearTimeout(this.secondRingTimer);
+    window.clearTimeout(this.endTimer);
+    this.secondRingTimer = undefined;
+    this.endTimer = undefined;
     this.isPlaying = false;
-    if (this.activeTimeout) {
-      clearTimeout(this.activeTimeout);
-      this.activeTimeout = null;
+    if (this.audioCtx && this.audioCtx.state !== 'closed') {
+      void this.audioCtx.close().catch(() => {});
     }
-    
-    try {
-      if (this.osc1) {
-        this.osc1.stop();
-        this.osc1.disconnect();
-        this.osc1 = null;
-      }
-      if (this.osc2) {
-        this.osc2.stop();
-        this.osc2.disconnect();
-        this.osc2 = null;
-      }
-      if (this.gainNode) {
-        this.gainNode.disconnect();
-        this.gainNode = null;
-      }
-      if (this.audioCtx) {
-        this.audioCtx.close();
-        this.audioCtx = null;
-      }
-    } catch (e) {
-      // Ignore errors if context is already closed or modified
-    }
+    this.audioCtx = null;
   }
 }
 
