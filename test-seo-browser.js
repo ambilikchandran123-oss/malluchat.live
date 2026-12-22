@@ -1,6 +1,6 @@
 // Exercise the production HTML in isolation. No chat, ad, payment or analytics requests leave this test.
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import test from 'node:test'
 import puppeteer from 'puppeteer'
 
@@ -84,9 +84,64 @@ test('desktop and phone guides, guest access, language links and support interac
     requests.length = 0
     await go('/payment-help/')
     await page.waitForFunction(() => performance.getEntriesByType('resource').some(r => r.name.includes('PaymentHelpPage-')))
+    assert.deepEqual(await page.$$eval('a[href^="mailto:"]', links => links.map(a => a.pathname)), ['teamtwingle@gmail.com'])
+    assert.equal(await page.$eval('.claim-action', a => a.href), 'https://twingle.online/')
+    await snap('payment-help-' + width)
     await page.click('input[type=text] + button')
     await page.waitForFunction(() => document.body.innerText.includes('Please enter the token number'))
     assert.ok(!requests.some(url => url.includes('/App-')))
+    await page.click('.payment-support summary')
+    const plans = await page.$$('.plan-card')
+    assert.deepEqual(await page.$$eval('.plan-card', cards => cards.map(card =>
+      [card.querySelector('.plan-card-duration').textContent, card.querySelector('.plan-card-price').textContent]
+    )), [['1 Day Pass', '₹60'], ['Monthly Pack', '₹100'], ['VIP Gold', '₹150']])
+    const images = new Set()
+    for (const plan of plans) {
+      await plan.click()
+      await page.waitForSelector('.payment-download')
+      const [name, amount] = await plan.$$eval('.plan-card-duration, .plan-card-price', nodes => nodes.map(el => el.textContent))
+      const [src, alt] = await page.$eval('.payment-details-panel img', img => [img.src, img.alt])
+      assert.equal(alt, `MalluChat ${name} · ${amount} UPI QR code`)
+      assert.ok(src.startsWith('data:image/png;base64,'))
+      assert.equal(await page.$eval('.payment-download', a => a.href), src)
+      images.add(src)
+      if (process.env.SEO_SCREENSHOTS) await writeFile('/private/tmp/seo-qr-' + width + '-' + amount.slice(1) + '.png', Buffer.from(src.split(',')[1], 'base64'))
+    }
+    assert.equal(images.size, plans.length)
+    await checkWidth()
+    await page.evaluate(() => localStorage.setItem('malluchat_username', 'PaymentTest'))
+    await go('/')
+    const section = index => (width < 768 ? '.bottom-bar-nav' : '.desktop-nav') + ' button:nth-of-type(' + index + ')'
+    await page.waitForSelector(section(1), {visible:true})
+    await page.evaluate(() => {
+      window.taps = []
+      navigator.vibrate = pattern => { window.taps.push(pattern); return true }
+    })
+    for (const index of [3, 1, 2]) {
+      await page.click(section(index))
+      await page.waitForSelector(section(index) + '[aria-pressed=true]')
+    }
+    await page.click(width < 768 ? '.requests-header-btn' : section(4))
+    await page.waitForSelector('.chat-requests-modal', {visible:true})
+    await page.locator('.chat-requests-modal [title="Close"]').click()
+    await page.waitForFunction(() => window.taps.length === 4)
+    await page.click('.match-call-btn:enabled')
+    await page.waitForSelector('.paywall-card', {visible:true})
+    assert.deepEqual(await page.evaluate(() => window.taps), Array(5).fill([20]))
+    await page.locator('[aria-label="Close payment options"]').click()
+    await page.waitForSelector('.paywall-card', {hidden:true})
+    await page.evaluate(() => { navigator.vibrate = undefined })
+    await page.click(section(1))
+    await page.click(section(2))
+    await page.waitForSelector('.filter-btn', {visible:true})
+    await page.click('.filter-btn')
+    await page.waitForSelector('.paywall-card .plan-card', {visible:true})
+    await page.locator('.paywall-card .plan-card').click()
+    await page.waitForSelector('.paywall-card .payment-download', {visible:true})
+    await page.$eval('.paywall-overlay', el => Promise.all(el.getAnimations({subtree:true}).map(a => a.finished)))
+    await page.$eval('.payment-help-action', a => a.scrollIntoView({block:'end'}))
+    await snap('payment-modal-' + width)
+    await page.evaluate(() => localStorage.removeItem('malluchat_username'))
     await checkWidth()
   }
   assert.deepEqual(errors, [])

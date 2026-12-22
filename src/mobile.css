@@ -99,7 +99,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
 .chat-welcome .btn { width: auto; margin: 6px 0 0; padding: 0 28px; }
 
 /* Keep the time and sender in the same draggable surface as the text. */
-.message-wrapper:not(.twingle-ad-wrapper) {
+.message-wrapper {
   position: relative;
   max-width: 86%;
   flex-shrink: 0;
@@ -113,7 +113,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   background: var(--message-sent);
   border-radius: 9px 0 9px 9px;
 }
-.message-wrapper:not(.twingle-ad-wrapper)::before {
+.message-wrapper::before {
   content: "";
   position: absolute;
   top: 0;
@@ -128,13 +128,13 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   border-top: 10px solid var(--message-sent);
   border-right: 8px solid transparent;
 }
-.message-wrapper .message-bubble:not(.twingle-ad-bubble) {
+.message-wrapper .message-bubble {
   padding: 0;
   background: transparent;
   font-size: 16px;
   line-height: 1.34;
 }
-.message-wrapper:not(.twingle-ad-wrapper) .message-time { display: contents; }
+.message-wrapper .message-time { display: contents; }
 .message-time time { align-self: flex-end; color: var(--text-muted); font-size: 11px; line-height: 14px; }
 .msg-sent .message-time { --text-muted: #b2d6cb; }
 .msg-sent:has(.msg-status) time { margin-right: 20px; }
@@ -225,9 +225,9 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   .matches-grid {
     grid-template-columns: minmax(0, 1fr);
     --card-gap: clamp(4px, calc(3dvh - 12px), 16px);
-    /* Seven profiles share the space between the filters and bottom navigation. */
-    grid-auto-rows: max(44px, calc((100% - 6 * var(--card-gap)) / 7));
-    padding: var(--card-gap) clamp(10px, 5vw, 24px);
+    /* Six profiles share the space between the filters and bottom navigation. */
+    grid-auto-rows: max(54px, calc((100% - 5 * var(--card-gap)) / 6));
+    padding: var(--card-gap) clamp(8px, 3vw, 18px);
     gap: var(--card-gap);
     border-top: 1px solid var(--panel-border);
     align-content: start;
@@ -235,8 +235,8 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   }
   .match-card {
     min-height: 0;
-    padding: 0 14px;
-    gap: 12px;
+    padding: 0 12px;
+    gap: 10px;
     background: var(--surface);
     border: 1px solid var(--panel-border);
     border-radius: 16px;
@@ -359,7 +359,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   .match-card { border-radius: 12px; padding-inline: 8px; gap: 8px; }
   .match-card .match-call-btn { width: 42px; height: 42px; }
   .match-avatar-container { width: 42px; }
-  .match-name { font-size: 16px; }
+  .match-name { font-size: 18px; }
   .match-name-row { margin-bottom: 1px; }
   .match-location span:first-child { -webkit-line-clamp: 1; }
 }
@@ -381,8 +381,10 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   .match-card .online .match-status-indicator {
     animation-delay: var(--pulse-delay, -.9s);
   }
-  .nav-item:not(.active) .nearby-phone path {
-    transform-origin: 12px 12px;
+  /* Rotate the whole SVG so the handset and sound waves stay inside its viewport. */
+  .nav-item:not(.active) .nearby-phone {
+    transform-origin: center;
+    overflow: visible;
     animation: callingIconRing 3.5s ease-in-out infinite;
   }
   .match-call-btn:enabled:active svg { animation: callingIconRing .6s ease-in-out; }
@@ -504,7 +506,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   line-height: 1.5;
 }
 .qr-collapse-container { background: var(--surface); border-color: var(--panel-border); margin-bottom: 0; }
-.qr-collapse-header, .qr-download-btn, .upi-copy-row button, .payment-support button:not(.btn), .copy-email-btn {
+.qr-collapse-header, .qr-download-btn, .upi-copy-row button, .copy-email-btn {
   color: var(--primary) !important;
   background: var(--raised) !important;
   min-height: 44px;
@@ -535,7 +537,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
 .attempts-counter-pill.warning { color: var(--warning-text); }
 .paywall-card a[href="/payment-help/"] { min-height: 46px; background: var(--primary-soft) !important; border-radius: 24px !important; }
 .submit-verify-btn:disabled { background: var(--raised) !important; opacity: 1; }
-.submit-verify-btn, .open-mail-btn, .payment-recommended-cta, .page-scroll .btn-primary, .call-overlay .btn-primary {
+.submit-verify-btn, .open-mail-btn, .page-scroll .btn-primary, .call-overlay .btn-primary {
   color: var(--on-primary);
   background: var(--primary);
   border-radius: 24px !important;
@@ -566,7 +568,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
     justify-content: center;
     box-shadow: none !important;
   }
-  .page-intro, .payment-recommended-card {
+  .page-intro {
     padding: 18px 14px !important;
     background: var(--primary-soft) !important;
     border: 1px solid var(--panel-border) !important;
@@ -581,10 +583,8 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   .support-header { padding: 16px !important; margin-bottom: 12px !important; }
   .support-header a { background: var(--primary-soft) !important; color: var(--primary) !important; min-height: 40px; border-radius: 22px !important; }
   .support-header h1 { font-size: 20px !important; }
-  .payment-recommended-badge { background: var(--inset-bg); color: var(--primary); box-shadow: none; }
-  .payment-support button:not(.btn) { border: 1px solid var(--field-border) !important; border-radius: 22px !important; }
   .payment-support .glass p { font-size: 14px !important; }
-  .payment-support button[data-copied="true"], .upi-copy-row button[data-copied="true"] {
+  .upi-copy-row button[data-copied="true"] {
     color: var(--on-primary) !important;
     background: var(--primary) !important;
   }
@@ -610,7 +610,7 @@ button.nav-item { border: none; background: transparent; font-family: inherit; }
   .match-filters-bar { padding-block: 6px; }
   .match-card { border-radius: 10px; }
   .match-avatar-container { width: 38px; }
-  .match-name { font-size: 15px; }
+  .match-name { font-size: 17px; }
   .match-location { font-size: 11px; }
 }
 

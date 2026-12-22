@@ -1,6 +1,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { CustomAudioPlayer } from './components/CustomAudioPlayer';
 import { MalluLogo } from './MalluLogo';
+import { PaymentPlans } from './components/PaymentPlans';
 import { RoomInfo } from './components/RoomInfo';
 import { PeerEngine, type IncomingMessage } from './utils/peer-engine';
 import { isSpam, RateLimiter } from './utils/spam-filter';
@@ -347,6 +349,11 @@ function SavedChats({ onOpen }: { onOpen: (id: string, name: string) => void }) 
   );
 }
 
+function tapFeedback() {
+  // Haptics are optional. Navigation should still work on devices without a vibrator.
+  void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
+}
+
 export default function App() {
   const [viewMode, setViewMode] = useState<'private' | 'public' | 'random'>('public');
   const [username, setUsername] = useState<string>(() => {
@@ -461,6 +468,20 @@ export default function App() {
   const incomingRequestsRef = useRef(incomingRequests);
   incomingRequestsRef.current = incomingRequests;
   const [showRequestsModal, setShowRequestsModal] = useState<boolean>(false);
+
+  const selectChatSection = (section: typeof viewMode) => {
+    tapFeedback();
+    if (!username && (section === 'random' || (section === 'private' && viewMode === 'public'))) {
+      setShowLoginModal(true);
+      return;
+    }
+    setViewMode(section);
+  };
+
+  const openChatRequests = () => {
+    tapFeedback();
+    setShowRequestsModal(true);
+  };
   const lastRequestSoundTimeRef = useRef<number>(0);
 
   const [incomingCallRequest, setIncomingCallRequest] = useState<{ fromId: string, fromName: string, isVideo: boolean } | null>(null);
@@ -1259,7 +1280,6 @@ export default function App() {
       }, 3000);
       setRingingTimeout(timeout);
     } else {
-      // Payments are currently paused; show unavailable notice without payment or QR options.
       setPaywallTriggerReason('calling');
       setShowPaywall(true);
     }
@@ -2585,6 +2605,7 @@ export default function App() {
   };
 
   const requestPrivateChat = (remoteId: string, remoteName: string) => {
+    tapFeedback();
     if (!username) { setShowLoginModal(true); return; }
     if (!remoteId) return alert("This user has an invalid connection ID.");
     if (remoteId === (myIdRef.current || peerEngine.id)) return alert("You cannot private chat with yourself!");
@@ -3005,12 +3026,11 @@ export default function App() {
 
 
 
-      {/* Payments Paused Notice Modal */}
       {showPaywall && activeCallingUser && (
         <div className="paywall-overlay">
           <div className="paywall-card" role="dialog" aria-modal="true" aria-labelledby="plan-title">
             <button
-              className="icon-btn" aria-label="Close"
+              className="icon-btn" aria-label="Close payment options"
               style={{ position: 'absolute', top: '15px', right: '15px' }}
               onClick={handleCancelCall}
             >
@@ -3019,55 +3039,16 @@ export default function App() {
             <div className="paywall-crown">
               <Crown size={36} />
             </div>
-            <h3 id="plan-title">Payments Temporarily Paused</h3>
+            <h3 id="plan-title">MalluChat VIP plans</h3>
             <p>
               {paywallTriggerReason === 'filter'
-                ? 'Gender filtering is currently unavailable while payments are paused. Please check back later.'
-                : <>Calling <span className="paywall-badge-title">{activeCallingUser.name}</span> is currently unavailable while payments are paused. Please check back later.</>}
+                ? 'Choose a VIP plan for gender filters and calling tokens.'
+                : 'Choose a plan for calling tokens and VIP access. Nearby profiles are demos.'}
             </p>
-
-            <button
-              type="button"
-              className="submit-verify-btn"
-              onClick={handleCancelCall}
-              style={{
-                background: 'var(--primary)',
-                color: 'var(--on-primary, black)'
-              }}
-            >
-              Close
-            </button>
-
-            <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid rgba(255, 255, 255, 0.06)', textAlign: 'center', width: '100%' }}>
-              <a
-                href="/payment-help/"
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  color: 'var(--primary, #4ade80)',
-                  fontSize: '0.8rem',
-                  fontWeight: 500,
-                  textDecoration: 'none',
-                  padding: '8px 14px',
-                  borderRadius: '10px',
-                  background: 'rgba(74, 222, 128, 0.06)',
-                  backdropFilter: 'blur(8px)',
-                  WebkitBackdropFilter: 'blur(8px)',
-                  border: '1px solid rgba(74, 222, 128, 0.18)',
-                  transition: 'all 0.25s ease',
-                  cursor: 'pointer',
-                  width: '100%',
-                  boxSizing: 'border-box'
-                }}
-              >
-                <HelpCircle size={14} style={{ opacity: 0.85 }} />
-                <span>Already paid? Help &amp; Support</span>
-              </a>
-            </div>
+            <PaymentPlans />
+            <a className="payment-help-action" href="/payment-help/" target="_blank" rel="noopener noreferrer">
+              <HelpCircle size={17} /> Payment Help &amp; Claims
+            </a>
           </div>
         </div>
       )}
@@ -3080,27 +3061,15 @@ export default function App() {
 
         <nav className="desktop-nav" aria-label="Chat sections">
           <h2 className="sidebar-label">Chats</h2>
-          <button type="button" className="nav-item-desktop" aria-pressed={viewMode === 'public'} onClick={() => setViewMode('public')}>
+          <button type="button" className="nav-item-desktop" aria-pressed={viewMode === 'public'} onClick={() => selectChatSection('public')}>
             <span className="room-symbol public"><Globe2 size={22} /></span>
             <span>World Chat<small>Public conversation</small></span>
           </button>
-          <button type="button" className="nav-item-desktop" aria-pressed={viewMode === 'random'} onClick={() => {
-            if (!username) {
-              setShowLoginModal(true);
-              return;
-            }
-            setViewMode('random');
-          }}>
+          <button type="button" className="nav-item-desktop" aria-pressed={viewMode === 'random'} onClick={() => selectChatSection('random')}>
             <span className="room-symbol random"><PhoneCall size={21} className={viewMode === 'random' ? '' : 'calling-icon-anim'} /></span>
             <span>Nearby Users<small>Voice and video calls</small></span>
           </button>
-          <button type="button" className="nav-item-desktop" aria-pressed={viewMode === 'private'} onClick={() => {
-            if (!username && viewMode === 'public') {
-              setShowLoginModal(true);
-              return;
-            }
-            setViewMode('private');
-          }}>
+          <button type="button" className="nav-item-desktop" aria-pressed={viewMode === 'private'} onClick={() => selectChatSection('private')}>
             <span className="room-symbol private"><Lock size={21} /></span>
             <span>Private Space<small>Rooms and saved chats</small></span>
             {privateUnread > 0 && <span className="requests-badge-pill">{privateUnread}</span>}
@@ -3110,7 +3079,7 @@ export default function App() {
             className="nav-item-desktop"
             aria-haspopup="dialog"
             aria-expanded={showRequestsModal}
-            onClick={() => setShowRequestsModal(true)}
+            onClick={openChatRequests}
           >
             <span className="room-symbol requests"><UserPlus size={22} /></span>
             <span>Chat Requests<small>Private invitations</small></span>
@@ -3397,7 +3366,7 @@ export default function App() {
                   </div>
                   <button
                     className="icon-btn"
-                    onClick={() => setShowRequestsModal(true)}
+                    onClick={openChatRequests}
                     title="Expand"
                     style={{ width: '28px', height: '28px' }}
                   >
@@ -3418,7 +3387,7 @@ export default function App() {
                   <button
                     className="btn btn-primary"
                     style={{ flex: 1.4, margin: 0, padding: '0.55rem', fontSize: '0.82rem', borderRadius: '10px' }}
-                    onClick={() => setShowRequestsModal(true)}
+                    onClick={openChatRequests}
                   >
                     Review All ({incomingRequests.length})
                   </button>
@@ -3874,7 +3843,7 @@ export default function App() {
               {viewMode !== 'private' && (
                 <button
                   className={`requests-header-btn ${incomingRequests.length > 0 ? 'has-requests' : ''}`}
-                  onClick={() => setShowRequestsModal(true)}
+                  onClick={openChatRequests}
                   title="Private Chat Requests"
                 >
                   <UserPlus size={16} />
@@ -4013,7 +3982,10 @@ export default function App() {
                         <button
                           className={`match-call-btn ${profile.hasVideo ? 'video' : ''}`}
                           disabled={!isOnline}
-                          onClick={() => handleCallDemoUser(profile, !!profile.hasVideo)}
+                          onClick={() => {
+                            tapFeedback();
+                            handleCallDemoUser(profile, !!profile.hasVideo);
+                          }}
                           title={isOnline ? `${profile.hasVideo ? 'Video Call' : 'Call'} ${profile.name}` : `${profile.name} is offline`}
                         >
                           {profile.hasVideo ? <Video size={18} /> : <Phone size={18} />}
@@ -4148,26 +4120,27 @@ export default function App() {
                   return <div key={idx} data-nosnippet="" className="system-message">{msg.text}</div>;
                 }
 
+                if (msg.type === 'twingle-ad') return <TwingleChatAdCard key={msg.id} />;
+
                 const isMine = msg.senderId === myId;
-                const isTwingleAd = msg.type === 'twingle-ad';
                 return (
                   <motion.div
                     key={msg.id}
                     data-nosnippet=""
                     id={`msg-${msg.id}`}
                     data-tone={typeof msg.senderName === 'string' ? msg.senderName.charCodeAt(0) % 3 : 0}
-                    className={`message-wrapper ${isMine ? 'msg-sent' : 'msg-received'} ${isTwingleAd ? 'twingle-ad-wrapper' : ''}`}
-                    onDoubleClick={() => viewMode === 'private' && status === 'connected' && (directReady || mqttReady) && !isMine && !isTwingleAd && handleReaction(msg.id)}
-                    style={{ cursor: (!isMine && viewMode === 'private' && !isTwingleAd) ? 'pointer' : 'default' }}
-                    drag={isTwingleAd || (viewMode === 'private' && status === 'history') ? false : 'x'}
+                    className={`message-wrapper ${isMine ? 'msg-sent' : 'msg-received'}`}
+                    onDoubleClick={() => viewMode === 'private' && status === 'connected' && (directReady || mqttReady) && !isMine && handleReaction(msg.id)}
+                    style={{ cursor: (!isMine && viewMode === 'private') ? 'pointer' : 'default' }}
+                    drag={(viewMode === 'private' && status === 'history') ? false : 'x'}
                     dragConstraints={{ left: 0, right: 0 }}
                     onDragEnd={(_, info) => {
-                      if (!isTwingleAd && info.offset.x > 50) {
+                      if (info.offset.x > 50) {
                         setReplyingTo(msg);
                       }
                     }}
                   >
-                    <div className={`message-bubble ${isTwingleAd ? 'twingle-ad-bubble' : ''}`}>
+                    <div className="message-bubble">
                       {msg.replyToId && (
                         <div className="reply-context" onClick={() => scrollToMessage(msg.replyToId!)} style={{ cursor: 'pointer' }}>
                           <Reply size={12} style={{ marginRight: '4px', display: 'inline' }} />
@@ -4249,10 +4222,6 @@ export default function App() {
                         </div>
                       )}
 
-                      {msg.type === 'twingle-ad' && (
-                        <TwingleChatAdCard />
-                      )}
-
                       {msg.reaction && (
                         <div style={{ position: 'absolute', bottom: '-10px', right: isMine ? 'auto' : '-10px', left: isMine ? '-10px' : 'auto', background: 'var(--panel-bg)', borderRadius: '50%', padding: '2px', fontSize: '12px', border: '1px solid var(--panel-border)' }}>
                           {msg.reaction}
@@ -4264,12 +4233,7 @@ export default function App() {
                       {viewMode === 'public' && isMine && msg.localFailure && (
                         <button className="retry-public" onClick={() => retryPublic(msg)}>Send unconfirmed · Retry</button>
                       )}
-                      {isTwingleAd && (
-                        <span style={{ marginLeft: '4px', opacity: 0.85 }}>
-                          • <strong style={{ color: 'var(--primary)' }}>Twingle.online</strong> (Sponsored)
-                        </span>
-                      )}
-                      {!isMine && msg.type !== 'ad' && !isTwingleAd && (
+                      {!isMine && msg.type !== 'ad' && (
                         viewMode === 'public' ? (
                           <button type="button" className="private-invite" onClick={() => requestPrivateChat(msg.senderId, msg.senderName)}>
                             <span className="sender-name">{msg.senderName}</span> <span>(Private Chat)</span>
@@ -4475,27 +4439,15 @@ export default function App() {
 
           {/* Bottom Navigation Bar */}
           <nav className="bottom-bar-nav" aria-label="Chat sections">
-            <button type="button" aria-pressed={viewMode === 'public'} className={`nav-item ${viewMode === 'public' ? 'active' : ''}`} onClick={() => setViewMode('public')}>
+            <button type="button" aria-pressed={viewMode === 'public'} className={`nav-item ${viewMode === 'public' ? 'active' : ''}`} onClick={() => selectChatSection('public')}>
               <MessageCircle size={24} />
               World
             </button>
-            <button type="button" aria-pressed={viewMode === 'random'} className={`nav-item ${viewMode === 'random' ? 'active' : ''}`} onClick={() => {
-              if (!username) {
-                setShowLoginModal(true);
-                return;
-              }
-              setViewMode('random');
-            }}>
+            <button type="button" aria-pressed={viewMode === 'random'} className={`nav-item ${viewMode === 'random' ? 'active' : ''}`} onClick={() => selectChatSection('random')}>
               <PhoneCall size={24} className="nearby-phone" />
               Nearby Users
             </button>
-            <button type="button" aria-pressed={viewMode === 'private'} className={`nav-item ${viewMode === 'private' ? 'active' : ''}`} onClick={() => {
-              if (!username && viewMode === 'public') {
-                setShowLoginModal(true);
-                return;
-              }
-              setViewMode('private');
-            }}>
+            <button type="button" aria-pressed={viewMode === 'private'} className={`nav-item ${viewMode === 'private' ? 'active' : ''}`} onClick={() => selectChatSection('private')}>
               <Lock size={24} />
               Private Space {privateUnread > 0 && <span className="requests-badge-pill">{privateUnread}</span>}
             </button>

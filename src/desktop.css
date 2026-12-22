@@ -170,11 +170,11 @@
   .chat-welcome h2 { font-size: 23px; margin: 16px 0 4px; }
   .chat-welcome .btn { margin-top: 14px; }
   .chat-welcome + .system-message { max-width: 365px; }
-  .message-wrapper:not(.twingle-ad-wrapper) {
+  .message-wrapper {
     max-width: min(76%, 660px);
     padding: 7px 12px 5px;
   }
-  .message-wrapper .message-bubble:not(.twingle-ad-bubble) { font-size: 15px; line-height: 1.45; }
+  .message-wrapper .message-bubble { font-size: 15px; line-height: 1.45; }
   .private-invite:hover .sender-name { text-decoration: underline; }
   .chat-screen .audio-player-wrapper { min-width: min(240px, 32vw); padding: 2px 0; background: transparent; }
   .chat-input-area {
@@ -192,20 +192,24 @@
   .scroll-bottom-btn { background: var(--raised); }
 
   /* Nearby profiles */
-  .random-call-container { background-color: var(--bg-color); }
-  .match-filters-bar { padding: 12px var(--gutter); }
-  .filter-section { gap: 16px; width: min(100%, 850px); margin: auto; }
+  .random-call-container {
+    --nearby-width: 910px;
+    --nearby-gutter: clamp(14px, 1.8vw, 32px);
+    background-color: var(--bg-color);
+  }
+  .match-filters-bar { padding: 12px var(--nearby-gutter); }
+  .filter-section { gap: 16px; width: min(100%, var(--nearby-width)); margin: auto; }
   .filter-label { font-size: 11px; letter-spacing: 1px; }
   .filter-options { border-radius: 23px; background: var(--surface); padding: 3px; }
   .filter-btn { min-height: 34px; padding: 6px 19px; }
   .filter-btn:not(.active):hover { background: var(--raised); }
   .matches-grid {
     --card-gap: clamp(8px, 1.5dvh, 18px);
-    grid-template-columns: minmax(0, 850px);
-    grid-auto-rows: clamp(62px, calc((100% - 6 * var(--card-gap)) / 7), 120px);
+    grid-template-columns: minmax(0, var(--nearby-width));
+    grid-auto-rows: clamp(72px, calc((100% - 5 * var(--card-gap)) / 6), 140px);
     place-content: start center;
     gap: var(--card-gap);
-    padding: var(--card-gap) var(--gutter);
+    padding: var(--card-gap) var(--nearby-gutter);
   }
   .match-card {
     min-height: 0;
@@ -258,7 +262,7 @@
   .paywall-card .icon-btn { width: 40px; height: 40px; }
   .page-scroll { user-select: text; }
   .page-scroll .glass { overflow-wrap: anywhere; }
-  .page-scroll .page-intro, .page-scroll .payment-recommended-card {
+  .page-scroll .page-intro {
     background: var(--primary-soft) !important;
     box-shadow: none;
     border-color: var(--panel-border) !important;
