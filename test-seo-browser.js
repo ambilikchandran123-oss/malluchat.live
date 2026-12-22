@@ -126,24 +126,29 @@ test('desktop and phone guides, guest access, language links and support interac
     await page.locator('.chat-requests-modal [title="Close"]').click()
     await page.waitForFunction(() => window.taps.length === 4)
     const callButton = width < 768 ? '.match-call-btn.video:enabled' : '.match-call-btn:not(.video):enabled'
-    const waitForRing = async ring => {
-      await page.waitForFunction(n => document.querySelector('.whatsapp-voice-status')?.textContent === `Ringing… ${n} of 2`, {}, ring)
+    const checkRinging = async () => {
+      await page.waitForSelector('.whatsapp-voice-status', {visible:true})
+      assert.equal(await page.$eval('.whatsapp-voice-status', el => el.textContent), 'Ringing…')
       assert.equal(await page.$('.paywall-card'), null)
     }
+    const waitForSecondRing = start => page.waitForFunction(t => performance.now() - t >= 2500, {}, start)
+    const firstStarted = await page.evaluate(() => performance.now())
     await page.click(callButton)
-    await waitForRing(width < 768 ? 1 : 2)
+    if (width >= 768) await waitForSecondRing(firstStarted)
+    await checkRinging()
     await page.locator('[aria-label="Cancel call"]').click()
     await page.waitForSelector('.whatsapp-call-overlay', {hidden:true})
     // Retry immediately. The cancelled call must not interrupt the next two rings.
     const started = await page.evaluate(() => performance.now())
     await page.click(callButton)
-    await waitForRing(1)
+    await checkRinging()
     const profile = await page.$eval('.whatsapp-voice-name', el => el.textContent)
     assert.ok(profile)
     assert.doesNotMatch(await page.$eval('.whatsapp-call-overlay', el => el.innerText), /\bdemo\b/i)
     await page.$eval('.whatsapp-call-overlay', el => Promise.all(el.getAnimations().map(a => a.finished)))
     await snap('nearby-ringing-' + width)
-    await waitForRing(2)
+    await waitForSecondRing(started)
+    await checkRinging()
     await page.waitForSelector('.paywall-card', {visible:true})
     assert.equal(await page.$eval('.paywall-call strong', el => el.textContent), profile)
     assert.doesNotMatch(await page.$eval('.paywall-card', el => el.innerText), /\bdemo\b/i)
@@ -163,6 +168,8 @@ test('desktop and phone guides, guest access, language links and support interac
     assert.equal(await page.$('.paywall-call'), null)
     await page.locator('.paywall-card .plan-card').click()
     await page.waitForSelector('.paywall-card .payment-download', {visible:true})
+    assert.equal(await page.$eval('.paywall-card .payment-plans [aria-live]', el => el.textContent),
+      'Scan with a UPI app and confirm ₹60 for 1 Day Pass.')
     await page.$eval('.paywall-overlay', el => Promise.all(el.getAnimations({subtree:true}).map(a => a.finished)))
     await page.$eval('.payment-help-action', a => a.scrollIntoView({block:'end'}))
     await snap('payment-modal-' + width)

@@ -382,7 +382,6 @@ export default function App() {
   const [, setLocationSource] = useState<'GPS' | 'Network' | 'Default'>('Default');
   const [activeCallingUser, setActiveCallingUser] = useState<any | null>(null);
   const [showPaywall, setShowPaywall] = useState<boolean>(false);
-  const [nearbyRing, setNearbyRing] = useState<1 | 2>(1);
   const [ringingTimeout, setRingingTimeout] = useState<any | null>(null);
   const ringingTimeoutRef = useRef<any>(null);
   ringingTimeoutRef.current = ringingTimeout;
@@ -1288,11 +1287,7 @@ export default function App() {
       setRingingTimeout(timeout);
     } else {
       setPaywallTriggerReason('calling');
-      setNearbyRing(1);
-      ringtone.ringTwice(
-        () => setNearbyRing(2),
-        () => setShowPaywall(true),
-      );
+      ringtone.ringTwice(() => setShowPaywall(true));
     }
   };
 
@@ -3800,7 +3795,7 @@ export default function App() {
                   {activeCallingUser?.name || remoteUsername || 'User'}
                 </div>
                 <div className="whatsapp-voice-status" role="status">
-                  {isNearbyPreview ? `Ringing… ${nearbyRing} of 2` : inCall ? 'Voice Call Active' : 'Calling...'}
+                  {isNearbyPreview ? 'Ringing…' : inCall ? 'Voice Call Active' : 'Calling...'}
                 </div>
                 {viewMode !== 'random' && (
                   <div className="whatsapp-voice-meta">

@@ -89,7 +89,7 @@ export function PaymentPlans() {
       </div>
       {selected && (
         <>
-          <p aria-live="polite">Scan with a UPI app and confirm ₹{selected.amount} for {selected.name}. Payments are <strong>non-refundable</strong>.</p>
+          <p aria-live="polite">Scan with a UPI app and confirm ₹{selected.amount} for {selected.name}.</p>
           <PlanQr key={selected.name} plan={selected} />
           <p>Save your receipt. Use the Twingle.online link or email option in Payment Help to claim your access.</p>
         </>

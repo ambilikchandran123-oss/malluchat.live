@@ -5,7 +5,6 @@ class RingtoneGenerator {
   private audioCtx: AudioContext | null = null;
   private isPlaying = false;
   private endTimer?: number;
-  private secondRingTimer?: number;
 
   start(loop = false) {
     if (this.isPlaying) return;
@@ -13,11 +12,10 @@ class RingtoneGenerator {
     if (!loop) this.endTimer = window.setTimeout(() => this.stop(), RING_MS + 100);
   }
 
-  ringTwice(onSecondRing: () => void, onComplete: () => void) {
+  ringTwice(onComplete: () => void) {
     this.stop();
     this.play('double');
     // Keep the screen sequence running even on devices where audio is unavailable.
-    this.secondRingTimer = window.setTimeout(onSecondRing, SECOND_RING_MS);
     this.endTimer = window.setTimeout(() => {
       this.stop();
       onComplete();
@@ -62,9 +60,7 @@ class RingtoneGenerator {
   }
 
   stop() {
-    window.clearTimeout(this.secondRingTimer);
     window.clearTimeout(this.endTimer);
-    this.secondRingTimer = undefined;
     this.endTimer = undefined;
     this.isPlaying = false;
     if (this.audioCtx && this.audioCtx.state !== 'closed') {

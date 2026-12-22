@@ -3211,7 +3211,7 @@ body {
   min-height: 48px;
 }
 .payment-support .claim-action:hover { background: #e21a3f; }
-.policy-panel h2, .support-panel [role=alert], .payment-plans p strong { color: var(--error-text); }
+.policy-panel h2, .support-panel [role=alert] { color: var(--error-text); }
 .support-panel .support-mail { justify-content: start; min-height: 36px; margin-top: 6px; }
 .support-mail:hover, .payment-heading a:hover, .payment-download:hover { text-decoration: underline; }
 .support-panel form { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
