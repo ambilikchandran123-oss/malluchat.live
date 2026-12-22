@@ -1,6 +1,6 @@
 import {
-  BookOpen, ChevronRight, CircleHelp, FileText, Globe2, Info, MessagesSquare,
-  Languages, ShieldCheck, ShieldUser, Users, Video, X,
+  BookOpen, ChevronRight, CircleHelp, EyeOff, FileText, Globe2, Info, MessagesSquare,
+  Languages, Monitor, PhoneCall, Radio, ShieldCheck, ShieldUser, Smartphone, UserPlus, Users, Video, X,
 } from 'lucide-react';
 import { guides, support, pageLanguage, type Page } from '../site';
 
@@ -22,10 +22,16 @@ const rooms = {
 const icons = {
   'mallu-chat-online': BookOpen,
   'mallu-chat-rooms': MessagesSquare,
+  'mallu-chat-live': Radio,
+  'mallu-chatting-app': Smartphone,
+  'mallu-anonymous-chat': EyeOff,
   'kerala-chat': Globe2,
   'manglish-chat': Languages,
   'mallu-stranger-chat': Users,
   'mallu-video-call': Video,
+  'mallu-free-video-call': PhoneCall,
+  'mallu-video-calling-website': Monitor,
+  'mallu-strangers-video-calling': UserPlus,
   'ml/mallu-chat-online': Languages,
   'ml/mallu-video-call': Video,
   terms: FileText, privacy: ShieldUser, aup: ShieldCheck, disclaimer: Info, 'payment-help': CircleHelp,

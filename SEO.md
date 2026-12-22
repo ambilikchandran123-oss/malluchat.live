@@ -8,7 +8,14 @@ The public results mix apps, social profiles and websites. They vary by region, 
 | --- | --- | --- |
 | mallu chat | Enter the Malayalam room, see the public audience and age limit, and choose a nickname | [Home](https://malluchat.live/) |
 | mallu chatting website | Check whether a phone number, account or download is required and follow the actual guest flow | [Getting started](https://malluchat.live/mallu-chat-online/) |
-| mallu video calling app | Connect with a friend by code or invitation, distinguish live calls from the demo and diagnose media issues | [Voice and video](https://malluchat.live/mallu-video-call/) |
+| mallu chatting app | Add MalluChat to the home screen as a lightweight PWA on Android, iPhone or desktop | [Web app](https://malluchat.live/mallu-chatting-app/) |
+| mallu chat live | Understand live connections, relay fallback and staying connected on mobile data | [Mallu Chat live](https://malluchat.live/mallu-chat-live/) |
+| mallu anonymous chat | See what data is never collected, nickname tips and real WebRTC/IP privacy limits | [Anonymous chat](https://malluchat.live/mallu-anonymous-chat/) |
+| mallu strangers chat | Move from World Chat to a private request or six-character room code safely | [Strangers chat](https://malluchat.live/mallu-stranger-chat/) |
+| mallu video calling app | Connect with a friend by code or invitation, distinguish live calls from the demo and diagnose media issues | [Video calling app](https://malluchat.live/mallu-video-call/) |
+| mallu free video calling app | Review what voice and video calls are free with no coins vs optional Nearby Users plans | [Free video calls](https://malluchat.live/mallu-free-video-call/) |
+| mallu video calling website | Check desktop and mobile browser compatibility, headsets and invite links | [Video calling website](https://malluchat.live/mallu-video-calling-website/) |
+| mallu strangers video calling | Use consent-first voice/video calling steps and safety checklists with new people | [Strangers video calling](https://malluchat.live/mallu-strangers-video-calling/) |
 
 [Kerala Chat Room](https://keralachatroom.com/chat/) makes guest entry explicit. [Sallapam](https://www.sallapam.in/) gives visitors instructions, FAQs and registration options. [MalluTalky](https://mallutalky.in/) explains its keyboard languages and mobile access. The [Samsaram listing](https://play.google.com/store/apps/details?id=com.samsaram.app) addresses people looking for a calling app. MalluChat can answer the browser use case directly with the required steps and permissions. The [Manglish phrasebook](https://malluchat.live/manglish-chat/) also gives visitors something they can use before joining.
 
@@ -17,7 +24,7 @@ The public results mix apps, social profiles and websites. They vary by region, 
 - The original homepage replaced the introductory copy when React loaded. Guests now get the same core explanation and navigation in both versions. The app requests that Google exclude message text, ads within the feed and transient status from snippets. [Snippet controls](https://developers.google.com/search/docs/appearance/snippet) do not provide access control or stop indexing.
 - English and Malayalam versions of the joining and calling guides have separate URLs and [reciprocal language annotations](https://developers.google.com/search/docs/specialty/international/localized-versions). The actual chat interface is in English.
 - The guides and policies are [prerendered](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics) and require no React or chat scripts in production. The payment form hydrates separately. The homepage alone preloads the chat code.
-- The sitemap contains only the preferred URLs. The 34 historical aliases use [immediate HTML redirects](https://developers.google.com/search/docs/crawling-indexing/301-redirects) on GitHub Pages. They send HTTP 200 with a zero-second refresh. If hosting later supports redirect rules, use the same mapping for HTTP 301 or 308 responses. Missing paths have a separate noindex page.
+- The sitemap contains only the preferred URLs. The historical aliases and common typo variants in `legacy-routes.json` use [immediate HTML redirects](https://developers.google.com/search/docs/crawling-indexing/301-redirects) on GitHub Pages. They send HTTP 200 with a zero-second refresh. If hosting later supports redirect rules, use the same mapping for HTTP 301 or 308 responses. Missing paths have a separate noindex page.
 - The generated [sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) omits unreliable modification dates. The optional text summaries follow the same catalog. Google describes [ordinary indexing and useful content](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) as the foundation for AI search visibility.
 
 ## Maintaining the catalog

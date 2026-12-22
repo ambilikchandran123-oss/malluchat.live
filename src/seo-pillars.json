@@ -1,7 +1,7 @@
 {
   "mallu-chat-online": {
     "title": "Mallu Chatting Website Without Registration | MalluChat",
-    "description": "Join MalluChat in a phone or desktop browser with a nickname. Learn how to send your first Malayalam message and choose between World Chat and Private Space.",
+    "description": "Join a free Malayalam and Mallu chatting website in your browser with just a nickname. No signup, app download or phone number needed. Adults 18+.",
     "h1": "How to join Mallu Chat without registration",
     "intro": "MalluChat is a free Malayalam chatting website for adults aged 18 and over. You can read the public room before choosing a display name. You don’t need to download an app, enter a phone number or create an account.",
     "sections": [
@@ -16,6 +16,10 @@
       {
         "title": "Who do you want to talk to?",
         "text": "Stay in World Chat to join a group conversation. For a one-to-one chat, choose Private Chat beside a message and wait for the other person to accept. If you already know each other, share a room code from Private Space through a channel you both trust."
+      },
+      {
+        "title": "What makes a browser chatting website different?",
+        "text": "Unlike social apps that ask for an email, password or phone OTP, MalluChat opens straight in Chrome, Safari, Firefox or Edge on phones and desktops. You can type in Malayalam script, Manglish or English without installing anything."
       },
       {
         "title": "What does Nearby Users show?",
@@ -34,13 +38,17 @@
       {
         "q": "Do I have to share my camera or microphone?",
         "a": "No. You can send text without either permission. Voice notes use the microphone and video calls need both permissions."
+      },
+      {
+        "q": "Is MalluChat free to use as a chatting website?",
+        "a": "Yes. World Chat, private invitations, room-code chats, voice notes and one-to-one voice or video calls in Private Space are free. Optional paid plans apply only to the Nearby Users demo section."
       }
     ],
     "related": [
-      "manglish-chat",
-      "mallu-chat-rooms",
-      "mallu-stranger-chat",
-      "mallu-video-call"
+      "mallu-chatting-app",
+      "mallu-anonymous-chat",
+      "mallu-chat-live",
+      "mallu-video-calling-website"
     ]
   },
   "mallu-chat-rooms": {
@@ -81,9 +89,159 @@
       }
     ],
     "related": [
+      "mallu-chat-live",
       "mallu-chat-online",
       "kerala-chat",
       "mallu-stranger-chat"
+    ]
+  },
+  "mallu-chat-live": {
+    "title": "Mallu Chat Live – Real-Time Malayalam Chat Online | MalluChat",
+    "description": "See how Mallu Chat live messaging works in real time, what connection states and relay fallback mean, and how to stay connected on mobile data.",
+    "h1": "How live messaging works on MalluChat",
+    "intro": "MalluChat updates World Chat and Private Space live inside your browser. Messages travel in real time with automatic relay fallback when networks change, so you can keep chatting on Kerala mobile data or Wi-Fi without refreshing the page.",
+    "sections": [
+      {
+        "title": "Understand the live status indicators",
+        "steps": [
+          "In World Chat, the header shows whether the room is connected and tracks live participants using recent activity.",
+          "In Private Space, “Connected” means a direct peer-to-peer connection is active between both browsers.",
+          "“Connected (Relay)” means messages are still delivering live through the encrypted WebSocket relay fallback when a direct route is blocked by mobile NAT or office Wi-Fi.",
+          "“Saved on this device” means you’re viewing earlier local history; start a new session to talk live again."
+        ]
+      },
+      {
+        "title": "Stay live on mobile browsers",
+        "text": "Mobile browsers pause background tabs to save battery. Keep MalluChat in the foreground when waiting for a reply or live call, and check that data-saver modes aren’t blocking WebSockets. If messages pause after switching apps, return to the tab and wait a few seconds for auto-reconnect."
+      },
+      {
+        "title": "Live chat across Kerala and global time zones",
+        "text": "One shared World Chat connects Malayalis in Kerala, Bengaluru, Chennai and abroad across the Gulf, UK, US and Europe. Post a quick greeting in Manglish or Malayalam and keep the tab open so replies arrive right away."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Do I need to refresh the page to see new live messages?",
+        "a": "No. New messages arrive automatically while the tab is connected. Use the Retry button only if a history warning appears at the top of the room."
+      },
+      {
+        "q": "What is the difference between live messages and saved history?",
+        "a": "Live messages arrive while both browsers are online. Saved history is only the recent local copy stored in your browser for up to 24 hours."
+      },
+      {
+        "q": "Why did my live private chat switch to Relay?",
+        "a": "Some 4G/5G carrier networks and office firewalls block direct browser-to-browser connections. The relay fallback keeps text messages flowing until a direct path opens."
+      }
+    ],
+    "related": [
+      "mallu-chat-rooms",
+      "mallu-chat-online",
+      "mallu-chatting-app",
+      "mallu-anonymous-chat"
+    ]
+  },
+  "mallu-chatting-app": {
+    "title": "Mallu Chatting App – Install Free Web App on Mobile | MalluChat",
+    "description": "Use MalluChat like a native Mallu chatting app on Android, iPhone or desktop. Add it to your home screen with zero app store login or storage bloat.",
+    "h1": "Use MalluChat as a mobile chatting app",
+    "intro": "You don’t need a heavy app store download to use a Mallu chatting app on your phone. MalluChat works as a lightweight web app (PWA) that opens full-screen from your home screen on Android, iPhone and desktop browsers.",
+    "sections": [
+      {
+        "title": "Add MalluChat to your Android home screen",
+        "steps": [
+          "Open malluchat.live in Google Chrome on your Android phone.",
+          "Tap the three-dot menu in the top-right corner of the browser.",
+          "Choose Add to Home screen or Install app, confirm the name MalluChat, and tap Add. It now launches like an app without taking up Play Store storage."
+        ]
+      },
+      {
+        "title": "Add MalluChat to your iPhone or iPad",
+        "steps": [
+          "Open malluchat.live in Safari on iOS.",
+          "Tap the Share icon at the bottom of the screen.",
+          "Scroll down, select Add to Home Screen, and tap Add in the top corner. Opening from the icon gives you a clean, full-screen chat view."
+        ]
+      },
+      {
+        "title": "Browser web app vs store-downloaded apps",
+        "text": "Play Store chat apps require an account, update downloads and broader device permissions. A browser-based Mallu chatting app runs directly from HTTPS, saves phone storage, and asks for microphone or camera access only when you record a voice note or start a call."
+      },
+      {
+        "title": "Keep permissions tidy",
+        "text": "Text chatting needs no device permissions. Allow microphone access only when sending voice notes or making voice calls, and camera access only when making video calls. You can revoke either permission anytime in your browser’s site settings."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Is MalluChat available on the iPhone App Store or Play Store?",
+        "a": "MalluChat is built as a browser-based web app so anyone can open malluchat.live immediately on Android, iPhone or desktop without creating a store account or installing updates."
+      },
+      {
+        "q": "Does adding it to my home screen keep me logged in?",
+        "a": "Yes, your display name and recent local chat history stay in that browser context until you clear site data. On iOS, Safari tabs and home-screen shortcuts may keep separate local storage."
+      },
+      {
+        "q": "Can I make voice and video calls from the home-screen app?",
+        "a": "Yes. Open Private Space, connect with a friend using an invitation or six-character room code, and allow camera or microphone permission when prompted."
+      }
+    ],
+    "related": [
+      "mallu-chat-online",
+      "mallu-video-call",
+      "mallu-free-video-call",
+      "mallu-anonymous-chat"
+    ]
+  },
+  "mallu-anonymous-chat": {
+    "title": "Mallu Anonymous Chat – No Login Malayalam Chat | MalluChat",
+    "description": "Join an anonymous Mallu chat with just a nickname — no phone number, email or signup. Understand what stays private, local storage and IP notices.",
+    "h1": "How anonymous chatting works on MalluChat",
+    "intro": "If you want a Malayalam anonymous chat without handing over a phone number, email address or social login, MalluChat lets you enter with a nickname only. Before you share anything personal, understand both what we don’t collect and what a browser chat can’t hide.",
+    "sections": [
+      {
+        "title": "What MalluChat never asks for",
+        "steps": [
+          "No mobile number, OTP verification or SIM link.",
+          "No email address, password or Google/Facebook sign-in.",
+          "No real name, profile photo or ID upload to join World Chat or Private Space."
+        ]
+      },
+      {
+        "title": "Pick a safer anonymous nickname",
+        "text": "Choose a 2 to 20 character display name that doesn’t include your surname, college, workplace, Instagram handle, phone digits or home street. Remember that other participants can’t verify who is behind a nickname either."
+      },
+      {
+        "title": "Know the real limits of anonymity",
+        "text": "World Chat is visible to everyone in the room. In Private Space, direct browser-to-browser connections and calls can expose your IP address to the other participant unless routed through a relay. Anyone who receives a text, photo or voice note can save or screenshot it."
+      },
+      {
+        "title": "Clear your traces on a shared device",
+        "text": "MalluChat saves your display name and up to 24 hours of recent messages inside this browser’s local storage. On a shared phone or computer, use Private/Incognito mode or clear site data for malluchat.live when you finish."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Can I use MalluChat anonymously without registration?",
+        "a": "Yes. You can browse World Chat before entering a name, and join with a nickname alone—no account creation, email or phone number is required."
+      },
+      {
+        "q": "Is my IP address hidden in anonymous private chat or video calls?",
+        "a": "Not always. Direct peer-to-peer WebRTC connections used for private chats and calls can reveal your IP address to the other participant. Use a trusted VPN if hiding your IP address matters to you."
+      },
+      {
+        "q": "Are anonymous messages deleted when I close the tab?",
+        "a": "Recent messages remain cached locally in your browser for up to 24 hours unless you clear site data. Leaving a chat cannot delete copies already saved on the other person’s device."
+      },
+      {
+        "q": "Is anonymous chatting allowed for minors?",
+        "a": "No. MalluChat is strictly for adults aged 18 and over. Please review the Community Rules and Terms of Service before participating."
+      }
+    ],
+    "related": [
+      "mallu-stranger-chat",
+      "mallu-chat-online",
+      "mallu-strangers-video-calling",
+      "mallu-chat-live"
     ]
   },
   "kerala-chat": {
@@ -122,14 +280,15 @@
     "related": [
       "manglish-chat",
       "mallu-chat-rooms",
+      "mallu-chat-live",
       "mallu-video-call"
     ]
   },
   "mallu-stranger-chat": {
-    "title": "Mallu Stranger Chat – Private Requests & Room Codes | MalluChat",
-    "description": "Learn how private invitations work on MalluChat, how to join a friend with a six-character code, and what happens to recent chats when you leave.",
+    "title": "Mallu Strangers Chat – Private Requests & Room Codes | MalluChat",
+    "description": "Talk with new Malayali strangers safely on MalluChat using World Chat invitations or six-character room codes. Learn consent and privacy tips.",
     "h1": "From a public conversation to a private chat",
-    "intro": "On MalluChat, adults choose whom to invite. You can talk to a new person in World Chat first, or use a six-character code to start a one-to-one conversation with someone you already know.",
+    "intro": "On MalluChat, adults choose whom to invite. You can talk to a new stranger in World Chat first, or use a six-character code to start a one-to-one conversation with someone you already know.",
     "sections": [
       {
         "title": "Invite someone from World Chat",
@@ -167,9 +326,10 @@
       }
     ],
     "related": [
+      "mallu-strangers-video-calling",
+      "mallu-anonymous-chat",
       "mallu-video-call",
-      "mallu-chat-rooms",
-      "mallu-chat-online"
+      "mallu-chat-rooms"
     ]
   },
   "mallu-video-call": {
@@ -211,9 +371,147 @@
       }
     ],
     "related": [
+      "mallu-free-video-call",
+      "mallu-video-calling-website",
+      "mallu-strangers-video-calling",
+      "mallu-chatting-app"
+    ]
+  },
+  "mallu-free-video-call": {
+    "title": "Mallu Free Video Calling App – No Coins or Signup | MalluChat",
+    "description": "Learn which MalluChat voice and video calls are 100% free with no coins or minutes. Compare Private Space calls with Nearby Users and save mobile data.",
+    "h1": "Free Malayalam video and voice calls without coins",
+    "intro": "Many calling apps advertise free downloads and then lock calls behind coins or per-minute charges. On MalluChat, real one-to-one voice and video calls inside Private Space are free — with no signup, coins or phone number required.",
+    "sections": [
+      {
+        "title": "What is free on MalluChat",
+        "steps": [
+          "Public World Chat texting, GIF reactions, image sharing and Malayalam voice notes.",
+          "Private Space invitations from World Chat and six-character room codes shared with friends.",
+          "Direct one-to-one voice and video calls in Private Space once both adults are online and accept the call."
+        ]
+      },
+      {
+        "title": "Where paid options appear",
+        "text": "The Nearby Users tab displays demo profiles and simulated calls, where optional paid plans exist. You never need to pay for Nearby Users in order to use World Chat or call another real person in Private Space."
+      },
+      {
+        "title": "Keep free calls smooth on mobile data",
+        "text": "Video calls use more data than voice calls. Start with audio only on weaker 4G signals, close background downloads, and use Wi-Fi for longer video calls. On mobile data, switch cameras off temporarily if the video freezes."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Do I need to buy coins for video calling on MalluChat?",
+        "a": "No. Private Space one-to-one voice and video calls don’t use coins or per-minute billing. Optional paid plans apply only to the Nearby Users demo section."
+      },
+      {
+        "q": "Is there a time limit on free calls?",
+        "a": "MalluChat doesn’t cut off Private Space calls after a few minutes. Call length depends only on both browsers staying open and your network connection."
+      },
+      {
+        "q": "Do both people need the MalluChat app installed?",
+        "a": "No. Both participants simply open malluchat.live in a modern browser, enter Private Space and connect with the same room code or an accepted invitation."
+      }
+    ],
+    "related": [
+      "mallu-video-call",
+      "mallu-video-calling-website",
+      "mallu-chatting-app",
+      "mallu-strangers-video-calling"
+    ]
+  },
+  "mallu-video-calling-website": {
+    "title": "Mallu Video Calling Website – No App Needed | MalluChat",
+    "description": "Use MalluChat as a browser-based Mallu video calling website on Android, iPhone, Windows or Mac. Check browser support, headset tips and HTTPS setup.",
+    "h1": "Using a Malayalam video calling website on any device",
+    "intro": "Open MalluChat in a desktop or mobile browser whenever you want a quick one-to-one Malayalam video call without downloading software. Share a Private Space link or six-character code and start talking over HTTPS.",
+    "sections": [
+      {
+        "title": "Check browser compatibility before calling",
+        "steps": [
+          "Android: Google Chrome or Firefox (keep the browser updated for smooth WebRTC video).",
+          "iPhone and iPad: Safari works best for inline camera and microphone handling.",
+          "Windows and Mac: Chrome, Edge, Firefox or Safari on https://malluchat.live with webcam access enabled."
+        ]
+      },
+      {
+        "title": "Fix echo, headset and camera selection",
+        "text": "Use earphones or headphones if either person hears echo. On laptops, close Zoom, Meet, WhatsApp Desktop or other tabs that might hold the webcam. On Android or iPhone, unlock rotation or switch between front and rear cameras only when needed."
+      },
+      {
+        "title": "Share a private call link across devices",
+        "text": "In Private Space, choose Create invite link or Copy Code and send it only to the person you want to call. If you share the link in World Chat, anyone in the public room can request to join. Keep both browsers active while connecting."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Can I call from a laptop to a phone?",
+        "a": "Yes. Browser-based WebRTC calls work across Android, iPhone, Windows and Mac as long as both sides open malluchat.live directly in a supported browser."
+      },
+      {
+        "q": "Why doesn’t the camera prompt appear inside an in-app browser?",
+        "a": "Some social-media in-app browsers block camera and microphone prompts. Copy the URL and open https://malluchat.live in Chrome or Safari directly."
+      },
+      {
+        "q": "Does the website record my video calls?",
+        "a": "MalluChat doesn’t save video call recordings on its site. However, anyone on a call can use their own screen recorder, so share only what you’re comfortable showing."
+      }
+    ],
+    "related": [
+      "mallu-video-call",
+      "mallu-free-video-call",
+      "mallu-chat-online",
+      "ml/mallu-video-call"
+    ]
+  },
+  "mallu-strangers-video-calling": {
+    "title": "Mallu Strangers Video Calling – Safe 1-on-1 Calls | MalluChat",
+    "description": "Learn how consent-based Mallu strangers video calling works on MalluChat: meet in World Chat, start with voice first and stay safe on 1-on-1 calls.",
+    "h1": "Safe video and voice calls with new people",
+    "intro": "Instead of forcing random unmoderated camera feeds, MalluChat lets adults aged 18+ meet in World Chat first, agree to move to Private Space, and choose voice or video only when both people are ready.",
+    "sections": [
+      {
+        "title": "Move from a new chat to a 1-on-1 call",
+        "steps": [
+          "Say hello in World Chat first so both of you know you’re comfortable talking.",
+          "Ask politely before sending a request or turning on video. Try “Video call cheyyaamo?” or ask for a voice call first.",
+          "Once they accept your Private Chat request, open the phone icon for audio only or the camera icon for video."
+        ]
+      },
+      {
+        "title": "Safety checklist before turning on your camera",
+        "steps": [
+          "Keep your background clear of street signs, ID cards, family photos or workplace badges.",
+          "Start with voice only if you haven’t chatted with the person before.",
+          "Never share your phone number, address, OTP, bank details or private photos.",
+          "Tap the red phone icon or Leave immediately if someone makes you uncomfortable."
+        ]
+      },
+      {
+        "title": "Important note about Nearby Users and privacy",
+        "text": "Nearby Users shows demo profiles with simulated calls rather than live random strangers. Real calls with another person happen only in Private Space. Because direct calls use peer-to-peer WebRTC, the other participant may be able to see your IP address."
+      }
+    ],
+    "faqs": [
+      {
+        "q": "Does MalluChat automatically match my camera with random strangers?",
+        "a": "No. Private Space connects you only with someone whose invitation you accepted or who has your room code. That prevents unexpected camera feeds."
+      },
+      {
+        "q": "Can I talk to a new person by voice without showing my face?",
+        "a": "Yes. Use the phone icon in Private Space for audio only, or exchange voice notes in text chat first."
+      },
+      {
+        "q": "What should I do if someone behaves badly on a call?",
+        "a": "Hang up immediately with the red phone button and leave Private Space. Review the Community Rules and contact grievance support via our Disclaimer page for serious issues."
+      }
+    ],
+    "related": [
       "mallu-stranger-chat",
-      "mallu-chat-rooms",
-      "mallu-chat-online"
+      "mallu-anonymous-chat",
+      "mallu-free-video-call",
+      "manglish-chat"
     ]
   },
   "manglish-chat": {
@@ -311,6 +609,7 @@
     "related": [
       "kerala-chat",
       "ml/mallu-chat-online",
+      "mallu-strangers-video-calling",
       "mallu-chat-rooms"
     ]
   },
@@ -353,6 +652,7 @@
     ],
     "related": [
       "ml/mallu-video-call",
+      "mallu-anonymous-chat",
       "manglish-chat",
       "mallu-chat-rooms"
     ]
@@ -397,8 +697,9 @@
     ],
     "related": [
       "ml/mallu-chat-online",
-      "mallu-stranger-chat",
-      "mallu-chat-rooms"
+      "mallu-free-video-call",
+      "mallu-strangers-video-calling",
+      "mallu-video-calling-website"
     ]
   }
 }

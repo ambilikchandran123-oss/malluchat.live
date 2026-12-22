@@ -74,7 +74,10 @@ for (const path of paths) {
   assert.equal(page.name, title)
   assert.equal(page.description, description)
   assert.equal(page.inLanguage, lang)
-  if (path === '/') assert.equal(graph.find(n => n['@type'] === 'WebSite').url, url)
+  if (path === '/') {
+    assert.equal(graph.find(n => n['@type'] === 'WebSite').url, url)
+    assert.equal(graph.find(n => n['@type'] === 'WebApplication').url, url)
+  }
   const guide = guides[path.slice(1, -1)]
   if (guide) {
     assert.equal(guide.h1, heading)
@@ -83,6 +86,9 @@ for (const path of paths) {
     assert.equal(dom.querySelectorAll('details').length, guide.faqs.length)
     assert.equal(el('[aria-current="page"]').text, page.breadcrumb.itemListElement[1].name)
     assert.equal(page.breadcrumb.itemListElement[1].item, url)
+    const faq = graph.find(node => node['@type'] === 'FAQPage')
+    assert.equal(faq.mainEntity.length, guide.faqs.length)
+    assert.deepEqual(faq.mainEntity.map(item => [item.name, item.acceptedAnswer.text]), guide.faqs.map(item => [item.q, item.a]))
   }
   const interactive = path === '/' || path === '/payment-help/'
   assert.equal(dom.querySelectorAll('script[type="module"]').length, interactive ? 1 : 0, path)
@@ -100,9 +106,11 @@ for (const path of paths) {
   }
   const pairs = dom.querySelectorAll('link[rel="alternate"]').map(tag => [tag.getAttribute('hreflang'), tag.getAttribute('href')])
   if (pairs.length) {
-    assert.equal(pairs.length, 2, path)
-    assert.equal(Object.fromEntries(pairs)[lang], url)
-    alternates.set(url, Object.fromEntries(pairs))
+    assert.equal(pairs.length, 3, path)
+    const map = Object.fromEntries(pairs)
+    assert.equal(map[lang], url)
+    assert.equal(map['x-default'], map.en)
+    alternates.set(url, map)
   }
   if (lang === 'ml') assert.ok(pairs.length && /[\u0d00-\u0d7f]/.test(heading))
   if (live) assert.equal(el('main').text, parse(await read(pageFile(path))).querySelector('main').text, path)

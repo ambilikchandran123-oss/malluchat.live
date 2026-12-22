@@ -9,10 +9,16 @@ export const home = {
 export const guides = {
   'mallu-chat-online': 'Getting started',
   'mallu-chat-rooms': 'World Chat & voice notes',
+  'mallu-chat-live': 'Mallu Chat live',
+  'mallu-chatting-app': 'Web app (Android & iPhone)',
+  'mallu-anonymous-chat': 'Anonymous chat & privacy',
   'kerala-chat': 'Kerala conversations',
   'manglish-chat': 'Manglish phrasebook',
-  'mallu-stranger-chat': 'Private chat & room codes',
-  'mallu-video-call': 'Voice & video calls',
+  'mallu-stranger-chat': 'Strangers chat & room codes',
+  'mallu-video-call': 'Video calling app guide',
+  'mallu-free-video-call': 'Free video & voice calls',
+  'mallu-video-calling-website': 'Video calling website',
+  'mallu-strangers-video-calling': 'Strangers video calling',
   'ml/mallu-chat-online': 'മലയാളം ചാറ്റ്',
   'ml/mallu-video-call': 'വീഡിയോ കോൾ',
 }

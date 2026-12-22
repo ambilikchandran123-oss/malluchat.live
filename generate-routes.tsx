@@ -10,8 +10,8 @@ import redirects from './legacy-routes.json'
 const origin = 'https://malluchat.live'
 const urlFor = (slug: string) => slug ? `${origin}/${slug}/` : origin + '/'
 const homepage = {
-  title: 'Mallu Chat – Free Malayalam Chat Online | MalluChat',
-  description: 'Join World Chat in Malayalam, Manglish or English with a nickname. No registration or download needed. Use Private Space for one-to-one chat and calls. 18+.',
+  title: 'Mallu Chat – Free Anonymous Malayalam Chat & Video | MalluChat',
+  description: 'Join Mallu Chat live: free anonymous Malayalam chat with no signup. Text in Manglish, voice note or make 1-to-1 video calls in your browser. 18+.',
 }
 const policies = {
   privacy: { component: PrivacyPage, description: 'Read how MalluChat handles display names, browser connections, message data and age restrictions.' },
@@ -40,8 +40,22 @@ function pageHead(slug: Page | '') {
     ...(!slug ? [
       { '@type': 'Organization', '@id': orgId, name: 'MalluChat', url, logo: origin + '/icon.png',
         contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', url: urlFor('payment-help'), email: 'teamtwingle@gmail.com' } },
-      { '@type': 'WebSite', '@id': siteId, name: 'MalluChat', alternateName: 'Mallu Chat', url,
+      { '@type': 'WebSite', '@id': siteId, name: 'MalluChat', alternateName: ['Mallu Chat', 'Mallu Chat Live'], url,
         inLanguage: ['en', 'ml'], publisher: { '@id': orgId } },
+      { '@type': 'WebApplication', '@id': origin + '/#app', name: 'MalluChat',
+        alternateName: ['Mallu Chat', 'Mallu Chat Live', 'Mallu Chatting App'],
+        url, applicationCategory: 'CommunicationApplication', operatingSystem: 'All',
+        browserRequirements: 'Requires JavaScript and a modern web browser',
+        inLanguage: ['en', 'ml'], isAccessibleForFree: true,
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'INR' },
+        featureList: [
+          'Free anonymous nickname login with no registration or phone number',
+          'Live public World Chat in Malayalam, Manglish and English',
+          'Voice notes, photos and GIF reactions',
+          'Private 1-to-1 chat rooms with six-character invite codes',
+          'Free browser-based 1-to-1 voice and video calls in Private Space',
+        ],
+        publisher: { '@id': orgId } },
     ] : []),
     { '@type': 'WebPage', '@id': url + '#webpage', name: title, description, url,
       inLanguage: lang, isPartOf: { '@id': siteId },
@@ -53,17 +67,29 @@ function pageHead(slug: Page | '') {
         ],
       } }),
     },
+    ...(isGuide(slug) && articles[slug].faqs.length ? [
+      { '@type': 'FAQPage', '@id': url + '#faq', isPartOf: { '@id': url + '#webpage' },
+        mainEntity: articles[slug].faqs.map(({ q, a }) => ({
+          '@type': 'Question',
+          name: q,
+          acceptedAnswer: { '@type': 'Answer', text: a },
+        })),
+      },
+    ] : []),
   ]
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c')
   return <>
     <title>{title}</title>
     <link rel="canonical" href={url} />
-    {pair && Object.entries(pair).map(([language, key]) =>
-      <link key={key} rel="alternate" hrefLang={language} href={urlFor(key)} />
-    )}
+    {pair && <>
+      {Object.entries(pair).map(([language, key]) =>
+        <link key={key} rel="alternate" hrefLang={language} href={urlFor(key)} />
+      )}
+      <link rel="alternate" hrefLang="x-default" href={urlFor(pair.en)} />
+    </>}
     <meta name="description" content={description} />
     <meta name="robots" content="index, follow, max-image-preview:large" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={isGuide(slug) ? 'article' : 'website'} />
     <meta property="og:site_name" content="MalluChat" />
     <meta property="og:locale" content={lang + '_IN'} />
     <meta property="og:url" content={url} />
