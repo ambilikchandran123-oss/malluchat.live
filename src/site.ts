@@ -9,7 +9,7 @@ export const home = {
 export const guides = {
   'mallu-chat-online': 'Getting started',
   'mallu-chat-rooms': 'World Chat & voice notes',
-  'mallu-chat-live': 'Mallu Chat live',
+  'mallu-chat-live': 'Live connection guide',
   'mallu-chatting-app': 'Web app (Android & iPhone)',
   'mallu-anonymous-chat': 'Anonymous chat & privacy',
   'kerala-chat': 'Kerala conversations',

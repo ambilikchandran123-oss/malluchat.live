@@ -96,9 +96,9 @@
     ]
   },
   "mallu-chat-live": {
-    "title": "Mallu Chat Live – Real-Time Malayalam Chat Online | MalluChat",
-    "description": "See how Mallu Chat live messaging works in real time, what connection states and relay fallback mean, and how to stay connected on mobile data.",
-    "h1": "How live messaging works on MalluChat",
+    "title": "Live Connection & Relay Guide – Real-Time Chat | MalluChat.live",
+    "description": "See how live browser messaging, WebSocket relay fallback and connection status indicators work on MalluChat.live across mobile data and Wi-Fi.",
+    "h1": "How real-time chat and relay connections work",
     "intro": "MalluChat updates World Chat and Private Space live inside your browser. Messages travel in real time with automatic relay fallback when networks change, so you can keep chatting on Kerala mobile data or Wi-Fi without refreshing the page.",
     "sections": [
       {

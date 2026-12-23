@@ -6,10 +6,10 @@ The public results mix apps, social profiles and websites. They vary by region, 
 
 | Search | What visitors can do | Main URL |
 | --- | --- | --- |
-| mallu chat | Enter the Malayalam room, see the public audience and age limit, and choose a nickname | [Home](https://malluchat.live/) |
+| mallu chat / mallu chat live / malluchat.live | Enter the Malayalam room, see the public audience and age limit, and choose a nickname | [Home](https://malluchat.live/) |
 | mallu chatting website | Check whether a phone number, account or download is required and follow the actual guest flow | [Getting started](https://malluchat.live/mallu-chat-online/) |
 | mallu chatting app | Add MalluChat to the home screen as a lightweight PWA on Android, iPhone or desktop | [Web app](https://malluchat.live/mallu-chatting-app/) |
-| mallu chat live | Understand live connections, relay fallback and staying connected on mobile data | [Mallu Chat live](https://malluchat.live/mallu-chat-live/) |
+| live connection / relay help | Understand live status indicators, relay fallback and staying connected on mobile data | [Live connection guide](https://malluchat.live/mallu-chat-live/) |
 | mallu anonymous chat | See what data is never collected, nickname tips and real WebRTC/IP privacy limits | [Anonymous chat](https://malluchat.live/mallu-anonymous-chat/) |
 | mallu strangers chat | Move from World Chat to a private request or six-character room code safely | [Strangers chat](https://malluchat.live/mallu-stranger-chat/) |
 | mallu video calling app | Connect with a friend by code or invitation, distinguish live calls from the demo and diagnose media issues | [Video calling app](https://malluchat.live/mallu-video-call/) |

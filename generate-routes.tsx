@@ -10,8 +10,8 @@ import redirects from './legacy-routes.json'
 const origin = 'https://malluchat.live'
 const urlFor = (slug: string) => slug ? `${origin}/${slug}/` : origin + '/'
 const homepage = {
-  title: 'Mallu Chat – Free Anonymous Malayalam Chat & Video | MalluChat',
-  description: 'Join Mallu Chat live: free anonymous Malayalam chat with no signup. Text in Manglish, voice note or make 1-to-1 video calls in your browser. 18+.',
+  title: 'Mallu Chat Live (MalluChat.live) – Free Malayalam Chat & Video',
+  description: 'MalluChat.live is a free anonymous Malayalam chat and video calling site. Join Mallu Chat live with a nickname — no signup or app needed. Adults 18+.',
 }
 const policies = {
   privacy: { component: PrivacyPage, description: 'Read how MalluChat handles display names, browser connections, message data and age restrictions.' },
@@ -38,12 +38,12 @@ function pageHead(slug: Page | '') {
   const orgId = origin + '/#organization'
   const graph = [
     ...(!slug ? [
-      { '@type': 'Organization', '@id': orgId, name: 'MalluChat', url, logo: origin + '/icon.png',
+      { '@type': 'Organization', '@id': orgId, name: 'MalluChat', alternateName: 'MalluChat.live', url, logo: origin + '/icon.png',
         contactPoint: { '@type': 'ContactPoint', contactType: 'customer support', url: urlFor('payment-help'), email: 'teamtwingle@gmail.com' } },
-      { '@type': 'WebSite', '@id': siteId, name: 'MalluChat', alternateName: ['Mallu Chat', 'Mallu Chat Live'], url,
+      { '@type': 'WebSite', '@id': siteId, name: 'MalluChat.live', alternateName: ['MalluChat', 'Mallu Chat', 'Mallu Chat Live'], url,
         inLanguage: ['en', 'ml'], publisher: { '@id': orgId } },
       { '@type': 'WebApplication', '@id': origin + '/#app', name: 'MalluChat',
-        alternateName: ['Mallu Chat', 'Mallu Chat Live', 'Mallu Chatting App'],
+        alternateName: ['MalluChat.live', 'Mallu Chat', 'Mallu Chat Live', 'Mallu Chatting App'],
         url, applicationCategory: 'CommunicationApplication', operatingSystem: 'All',
         browserRequirements: 'Requires JavaScript and a modern web browser',
         inLanguage: ['en', 'ml'], isAccessibleForFree: true,
